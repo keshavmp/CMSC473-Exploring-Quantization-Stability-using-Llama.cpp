@@ -1,0 +1,9 @@
+phase,quantization,workload,spearman,top_k_overlap,top_k_overlap_percent,shared_layers
+phase5a,q4_0,arc_easy,0.7852941176470588,1,33.333333333333336,3
+phase5a,q4_0,mathqa,0.8911764705882352,3,100.0,"1,2,3"
+phase5a,q4_0,mmlu_college_computer_science,0.8647058823529412,2,66.66666666666667,"1,3"
+phase5a,q4_0,all_workloads,0.8264705882352942,2,66.66666666666667,"1,3"
+phase5a,q8_0,arc_easy,0.7433467707274707,1,33.333333333333336,4
+phase5a,q8_0,mathqa,0.8472382405000244,2,66.66666666666667,"3,4"
+phase5a,q8_0,mmlu_college_computer_science,0.8988159893651564,2,66.66666666666667,"1,3"
+phase5a,q8_0,all_workloads,0.8470588235294119,2,66.66666666666667,"1,3"

@@ -1,0 +1,25 @@
+{
+  "phase": "phase5a",
+  "task": "mathqa",
+  "model": "/Users/keshavnarasimhan/Documents/CMSC473/CMSC473-Exploring-Quantization-Stability-using-Llama.cpp/models/Llama-3.2-1B-Instruct-Q2_K.gguf",
+  "weight_quantization": "Q2_K",
+  "baseline_k": "f16",
+  "baseline_v": "f16",
+  "layer": 10,
+  "tensor": "k",
+  "quantization": "q8_0",
+  "context_size": 512,
+  "chunks": 2,
+  "gpu_layers": 99,
+  "flash_attention": true,
+  "attention_rotation_disabled": true,
+  "direction": "F16 KV || mixed KV",
+  "units": "nats",
+  "elapsed_seconds": 5.748046833090484,
+  "kl": {
+    "mean": 7.6e-05,
+    "median": 4.7e-05,
+    "p95": 0.00026,
+    "uncertainty": 5e-06
+  }
+}

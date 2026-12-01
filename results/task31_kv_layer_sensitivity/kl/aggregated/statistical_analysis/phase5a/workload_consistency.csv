@@ -1,0 +1,13 @@
+phase,tensor,quantization,workload_a,workload_b,spearman,top_k_overlap,top_k_overlap_percent,shared_layers
+phase5a,k,q4_0,arc_easy,mathqa,0.9441176470588234,2,66.66666666666667,"2,3"
+phase5a,k,q4_0,arc_easy,mmlu_college_computer_science,0.961764705882353,2,66.66666666666667,"3,4"
+phase5a,k,q4_0,mathqa,mmlu_college_computer_science,0.961764705882353,2,66.66666666666667,"1,3"
+phase5a,k,q8_0,arc_easy,mathqa,0.9396181029654764,2,66.66666666666667,"3,4"
+phase5a,k,q8_0,arc_easy,mmlu_college_computer_science,0.9010349563691669,2,66.66666666666667,"3,4"
+phase5a,k,q8_0,mathqa,mmlu_college_computer_science,0.9557563707174923,2,66.66666666666667,"3,4"
+phase5a,v,q4_0,arc_easy,mathqa,0.95,2,66.66666666666667,"1,3"
+phase5a,v,q4_0,arc_easy,mmlu_college_computer_science,0.95,3,100.0,"1,3,5"
+phase5a,v,q4_0,mathqa,mmlu_college_computer_science,0.9794117647058824,2,66.66666666666667,"1,3"
+phase5a,v,q8_0,arc_easy,mathqa,0.9078007588227931,2,66.66666666666667,"1,4"
+phase5a,v,q8_0,arc_easy,mmlu_college_computer_science,0.8920154670489948,2,66.66666666666667,"0,1"
+phase5a,v,q8_0,mathqa,mmlu_college_computer_science,0.9663044511112648,2,66.66666666666667,"1,3"
