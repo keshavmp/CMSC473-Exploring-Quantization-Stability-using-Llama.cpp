@@ -1,6 +1,6 @@
 """Per-block and per-tensor-type quantization sensitivity, measured with KL against the BF16 source.
  
-For each precision combination (background -> target) two separate sweeps run:
+For each precision combination (background -> target) three separate sweeps run:
     block    16 variants: one whole block (blk.N) is set to the target precision
     tensor    7 variants: one tensor type (attn_q ... ffn_down) is set to the target precision in every block
     drill     7 variants per block: one tensor type inside one block only (--sweep drill, to explain an outlier block)
@@ -12,8 +12,8 @@ Combinations: BF16 -> Q2, Q4, Q6 | Q8 -> Q2, Q4, Q6 | Q6 -> Q2, Q4 | Q4 -> Q2 | 
  
     python -m src.sensitivity --backgrounds bf16 --levels q4_k --sweep block --blocks 3   # one variant, to time it
     python -m src.sensitivity --backgrounds q8_0 --sweep tensor                           # one background, tensor sweep
-    python -m src.sensitivity
-    python -m src.sensitivity --sweep drill --drill-blocks 1 --backgrounds bf16           # block 1, tensor by tensor                                                             # everything (230 variants)
+    python -m src.sensitivity --sweep drill --drill-blocks 1 --backgrounds bf16           # block 1, tensor by tensor
+    python -m src.sensitivity                                                             # everything (230 variants)                                                           # everything (230 variants)
  
 Runs that already have a kl.json are skipped. Results go to results/<experiment>/block_sensitivity.csv,
 tensor_sensitivity.csv, drill_sensitivity.csv and pure_baselines.csv; separate batches are merged into them.
@@ -67,12 +67,12 @@ def verify(model: Path, background: str, target: str, sweep: str, which) -> None
     bg, tg = GGML_NAME[background], GGML_NAME[target]
     wrong, n_target = [], 0
     for t in reader.tensors:
-        m = re.match(r"blk\.(\d+)\..*weight$", t.name)
-        if not m or len(t.shape) < 2:
-            continue
+        if len(t.shape) < 2 or not t.name.endswith(".weight"):
+            continue  
+        m = re.match(r"blk\.(\d+)\.", t.name)
         tm = TENSOR_RE.match(t.name)
         if sweep == "block":
-            hit = int(m[1]) == which
+            hit = bool(m) and int(m[1]) == which
         elif sweep == "tensor":
             hit = bool(tm) and tm[2] == which
         else:  # drill: which = (block, tensor type)
@@ -178,9 +178,9 @@ def main() -> None:
             run = CFG.with_overrides(name=name, model_file=CFG.models_dir / f"{name}.gguf")
             model, kl_file = run.resolve_model_file(), run.run_dir / "kl.json"
             if not kl_file.exists():
-                if not model.exists():
-                    quantize_model(CFG.quantize_tool, CFG.source_model, model, VARIANT_RECIPE[bg],
-                                   pure=True, tensor_types=overrides)
+                model.unlink(missing_ok=True) 
+                quantize_model(CFG.quantize_tool, CFG.source_model, model, VARIANT_RECIPE[bg],
+                               pure=True, tensor_types=overrides)
                 verify(model, bg, tg, sweep, which)
                 evaluate_kl(run)
             rows = {"block": block_rows, "tensor": tensor_rows, "drill": drill_rows}[sweep]

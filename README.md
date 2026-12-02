@@ -432,35 +432,45 @@ metrics. Rerun the configuration after correcting the tool, corpus, or model.
 
 ## Block and tensor sensitivity
 
-Looks at which parts of Llama 3.2 1B are most sensitive to quantization. For each precision combination (background -> target), two separate sweeps lower one part of the model to the target precision, keep everything else at the background precision, and score the result with the domain KL tool above (BF16 || variant on the chat, math, and code text).
+Looks at which parts of Llama 3.2 1B are most sensitive to quantization. For each precision combination (background -> target), three separate sweeps lower one part of the model to the target precision, keep everything else at the background precision, and score the result with the domain KL tool above (BF16 || variant on the chat, math, and code text).
 
 block sweep, 16 variants: one whole block (blk.N, its seven weight matrices), N = 0 to 15
 tensor sweep, 7 variants: one tensor type (attn_q, attn_k, attn_v, attn_output, ffn_gate, ffn_up, ffn_down) in every block
+drill sweep, 7 variants per block: one tensor type inside one block only (blk.N.<tensor>), to see which tensor carries an outlier block's sensitivity
 
-Combinations: BF16 -> Q2, Q4, Q6 | Q8 -> Q2, Q4, Q6 | Q6 -> Q2, Q4 | Q4 -> Q2 | Q3 -> Q2 (10 combinations, 230 variants). Types follow the pure sweep (Q2_K, Q3_K_M, Q4_K_M, Q6_K, Q8_0, applied with --pure). The embedding table is never varied; it stays at the background precision. A variant's sensitivity is the KL it adds over the pure background model: KL(variant) - KL(pure background).
+Combinations: BF16 -> Q2, Q4, Q6 | Q8 -> Q2, Q4, Q6 | Q6 -> Q2, Q4 | Q4 -> Q2 | Q3 -> Q2 (10 combinations, 230 variants for the block and tensor sweeps). Types follow the pure sweep (Q2_K, Q3_K_M, Q4_K_M, Q6_K, Q8_0, applied with --pure). A variant's sensitivity is the KL it adds over the pure background model: KL(variant) - KL(pure background). For the BF16 background the control is the BF16 source scored against its own reference (about zero), so the variant's KL is effectively its sensitivity.
 
 python -m src.sensitivity --backgrounds bf16 --levels q4_k --sweep block --blocks 3   # one variant, to time it
 python -m src.sensitivity --backgrounds q8_0 --sweep tensor                           # one background, tensor sweep
-python -m src.sensitivity                                                             # everything
-python -m src.report_blocks                                                           # tables, heatmaps, CSVs
+python -m src.sensitivity --sweep drill --drill-blocks 1 --backgrounds bf16           # block 1, one tensor type at a time
+python -m src.sensitivity --sweep drill --drill-blocks 1 5 --backgrounds bf16 --levels q2_k q4_k  # block 1 against a typical block
+python -m src.sensitivity                                                             # block and tensor sweeps, everything
+python -m src.report_blocks                                                           # tables, heatmaps, CSVs (block and tensor sweeps)
 
-Needs pip install gguf and the llama.cpp paths in src/config.py. Run it with python -m; running python src/sensitivity.py makes src/gguf.py shadow the installed package. Runs that already have a kl.json are skipped, so an interrupted sweep resumes. Variant GGUF files are deleted after scoring unless --keep is given (BF16-background variants are 2.4 GB while they exist). KL uses KL_CHUNKS = 4 (about 1,020 scored tokens per domain), so values from the default two chunks are not directly comparable; pure_baselines.csv re-scores the BF16 source and every pure model with the same setting.
+Needs pip install gguf (also in requirements.txt) and the llama.cpp paths in src/config.py. Run it with python -m; running python src/sensitivity.py makes src/gguf.py shadow the installed package. Runs that already have a kl.json are skipped, so an interrupted sweep resumes. Variant GGUF files are deleted after scoring unless --keep is given (BF16-background variants are 2.4 GB while they exist). KL uses KL_CHUNKS = 4 (about 1,020 scored tokens per domain), so values from the default two chunks are not directly comparable; pure_baselines.csv re-scores the BF16 source and every pure model with the same setting.
 
-Every variant is built from the BF16 checkpoint with llama-quantize --pure and --tensor-type overrides. llama-quantize ignores --tensor-type when asked for BF16, so a BF16 background uses the Q8_0 recipe and pins every weight outside the target back to BF16. After each build the script reads the new file and checks the type of every weight, embedding included; it stops if anything other than the intended weights changed.
+Every variant is built from the BF16 checkpoint with llama-quantize --pure and --tensor-type overrides. llama-quantize ignores --tensor-type when asked for BF16, so a BF16 background uses the Q8_0 recipe and pins every weight outside the target back to BF16. After each build the script reads the new file and checks the type of every two-dimensional weight, the embedding table included, and stops if anything other than the intended weights changed. The embedding table is not a variable of the sweep: it should stay at the background precision. Runs made before the embedding was added to this check (the first full sweep) were not verified for it, and their variant files were deleted, so that cannot be rechecked.
 
 Results go to results/Block_Sensitivity_Differences/:
 
 <run>/kl.json - one scored model
-block_sensitivity.csv, tensor_sensitivity.csv, pure_baselines.csv - all results, merged across batches
+block_sensitivity.csv, tensor_sensitivity.csv, drill_sensitivity.csv, pure_baselines.csv - all results, merged across batches
 <sweep>_sensitivity_summary.csv - sensitivity, uncertainty, and a clear/not-clear flag per variant and domain
 <sweep>_sensitivity_normalized.csv - the heatmap values
 <sweep>_sensitivity_heatmap.png - one heatmap per sweep (--lines also draws per-combination line plots)
 
-Reading the heatmaps: each row is one combination, divided by its own mean sensitivity (negative values count as 0), so 1.0 is an average block or tensor type. Without this, Q2 targets (about 1000x the KL of Q6 targets) hide everything else. Cells average chat, math, and code, and the last row averages all combinations. Row labels give the raw peak KL in nats; hatched cells are within 2x uncertainty of zero in most domains. report_blocks also prints each combination's ranking, the most/least sensitive ratio, and the Spearman rank correlation between domains (1 = same ranking).
+Reading the heatmaps: each row is one combination, divided by its own mean sensitivity (negative values count as 0), so 1.0 is an average block or tensor type. Without this, Q2 targets (roughly 200 to 800x the KL of Q6 targets) hide everything else. Cells average chat, math, and code, and the last row averages all combinations. Row labels give the raw peak KL in nats; hatched cells are within 2x uncertainty of zero in most domains. report_blocks also prints each combination's ranking, the most/least sensitive ratio, and the Spearman rank correlation between domains (1 = same ranking). report_blocks covers the block and tensor sweeps only; the drill sweep is read directly from drill_sensitivity.csv.
 
-Findings so far (first full sweep): block 1 is the most sensitive block in every combination and domain, about 10 to 11x an average block at Q2 targets and 6 to 7x at Q4 and Q6 targets. ffn_down is the most sensitive tensor type in every combination, about 4x an average tensor type at Q4 and Q6 targets and 5.5x at Q2 targets; attn_q and attn_k are the least sensitive.
+Drill sweep: block 1 is the most sensitive block in every combination, so a third sweep lowers one tensor type inside one block only and keeps everything else at the background precision. Compare each result with the whole-block result (block sweep) and with the same tensor type in every block (tensor sweep). Results go to drill_sensitivity.csv, with run names <background>-to-<target>_blkNN_<tensor>.
 
-These sweeps measure quality loss directly, so they can be compared with the block-level imatrix statistics above to test whether activation statistics predict sensitivity. Limits: one model, about 1,020 scored tokens per domain per run, and three text domains. Uncertainties are combined as independent. Q8 and Q3 backgrounds are noisier, with many small effects inside 2x uncertainty; the BF16 background is the cleanest. Each result changes one part at a time.
+Findings so far (first full sweep, plus the block 1 drill-down on the BF16 background):
+
+Block 1 is the most sensitive block in every combination and domain. In the heatmaps it is about 10 to 11x an average block at Q2 targets and 6 to 7x at Q4 and Q6 targets (the row mean includes block 1 itself). Against the mean of the other 15 blocks (chat and code) it is roughly 24 to 32x at Q2 and 9 to 12x at Q4.
+Block 1's sensitivity is almost entirely one tensor. Lowering only blk.1.ffn_down adds 83 to 88% of the whole block's KL at Q2, 92 to 95% at Q4, and 93 to 96% at Q6. Each of the other six tensors in block 1 adds 170 to 1,000x less than ffn_down at Q2, 55 to 210x less at Q4, and 25 to 50x less at Q6.
+Per tensor type, ffn_down is the most sensitive in every combination, about 4x an average tensor type at Q4 and Q6 targets and 5.5x at Q2 targets; attn_q and attn_k are the least sensitive. This ranking is of whole tensor types, so it is partly a size effect (ffn_down has 16 times the weights of attn_v) and partly a block 1 effect: blk.1.ffn_down alone is 50 to 65% of the all-blocks ffn_down effect at Q2, 69 to 73% at Q4, and 65 to 70% at Q6.
+Block 1's tensors add up to roughly the whole block: the seven drilled tensors sum to 0.85 to 0.90 of the whole block's KL at Q2, 0.93 to 1.00 at Q4, and 1.08 to 1.15 at Q6.
+
+These sweeps measure quality loss directly, so they can be compared with the block-level imatrix statistics above to test whether activation statistics predict sensitivity. Limits: one model, about 1,020 scored tokens per domain per run, and three text domains. Uncertainties are combined as independent, which probably overstates them because both runs score the same tokens, so the hatching is conservative. Q8 and Q3 backgrounds are noisier, with many small effects inside 2x uncertainty (Q8 -> Q6 is mostly inside it except for block 1 and ffn_down); the BF16 background is the cleanest. Q2_K was quantized without an importance matrix, so the Q2 numbers may be worse than an imatrix-guided Q2. Each result changes one part at a time.
 
 ## Tests
 
