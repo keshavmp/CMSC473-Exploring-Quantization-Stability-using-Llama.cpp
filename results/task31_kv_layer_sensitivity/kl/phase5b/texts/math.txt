@@ -1,0 +1,200 @@
+user: Chalktown High School had their prom last weekend. There were 123 students who attended. If 3 students attended on their own, how many couples came to the prom?
+assistant: There were 123 students – 3 single attendees = <<123-3=120>>120 students in couples.
+120 students / 2 in a couple = <<120/2=60>>60 couples.
+#### 60
+
+user: A company has 1000 employees. There will be three rounds of layoffs. For each round of layoff, 10% of the remaining employees will be laid off. How many employees will be laid off in total?
+assistant: The first round will result in 1000 * 10% = <<1000*10*.01=100>>100 employee layoffs.
+There are 1000 - 100 = <<1000-100=900>>900 employees remaining.
+The second round will result in 900 * 10% = <<900*10*.01=90>>90 employee layoffs.
+There are 900 - 90 = <<900-90=810>>810 employees remaining.
+The third round will result in 810 * 10% = <<810*10*.01=81>>81 employee layoffs.
+The total number of of employees laid off is 100 + 90 + 81 = <<100+90+81=271>>271.
+#### 271
+
+user: John buys 20 hours of music a month.  The average length of a song is 3 minutes.  He buys each song for $.50.  How much does he pay for music a year?
+assistant: He buys 20*60=<<20*60=1200>>1200 minutes of music a month
+So that is 1200/3=<<1200/3=400>>400 songs
+That means he pays 400*.5=$<<400*.5=200>>200 a month
+So it comes out to 200*12=$<<200*12=2400>>2400 a year
+#### 2400
+
+user: Evergreen Elementary school has 100 students in Grades 4, 5, and 6. There are 30 students in Grade 4 and 35 students in Grade 5. How many students are in Grade 6?
+assistant: There are 30 + 35 = <<30+35=65>>65 students in Grades 4 and 5.
+Therefore, there are 100 - 65 = <<100-65=35>>35 students in Grade 6.
+#### 35
+
+user: Ines had $20 in her purse. She bought 3 pounds of peaches, which are $2 per pound at the local farmers’ market. How much did she have left?
+assistant: Ines bought 3 pounds of peaches for 3 peaches * $2/peach = $<<3*2=6>>6.
+Ines has $20 - $6 = $<<20-6=14>>14 left.
+#### 14
+
+user: Hannah's family has ten pigs on their farm. They also have three fewer than twice as many cows as pigs and six more goats than cows. How many animals do they have on their farm?
+assistant: Twice the number of pigs is 10 x 2 = <<10*2=20>>20.
+So, Hannah's family has 20 - 3 = <<20-3=17>>17 cows.
+They also have 17 + 6 = <<17+6=23>>23 goats.
+So, they have a total of 10 + 17 + 23 = <<10+17+23=50>>50 animals on their farm.
+#### 50
+
+user: The chocolate factory produces 50 candies per hour. It has to fulfill an order and produce 4000 candies. How many days will it take to complete the order if the factory works for 10 hours every day?
+assistant: It will take 4000 candies / 50 candies/hour = <<4000/50=80>>80 hours to make all the candy
+It will take 80 hours / 10 hours/day = <<80/10=8>>8 days to complete the order
+#### 8
+
+user: Addilynn went to the grocery store and bought six dozen eggs for use in her house. After two weeks, she used half of the eggs, then accidentally broke 15 of the remaining eggs while moving them to clean the shelves. How many eggs are left on the shelf?
+assistant: Since a dozen has 12 eggs, the total number of eggs that Addilynn bought is 6 dozen * 12 eggs/dozen = <<6*12=72>>72 eggs.
+If she used half of the eggs, the number of eggs left is 72 eggs / 2 = <<72/2=36>>36 eggs.
+While moving the eggs to clean the shelves, she broke 15 eggs, leaving 36 eggs - 15 eggs = <<36-15=21>>21 eggs.
+#### 21
+
+user: If Sally had $20 less, she would have $80. If Jolly has $20 more, she would have $70. How much money do Sally and Jolly have altogether?
+assistant: Sally has $80 + $20 = $<<80+20=100>>100.
+While Jolly has $70 - $20 = $<<70-20=50>>50.
+Thus, Sally and Jolly have $100 + $50 = $<<100+50=150>>150 altogether.
+#### 150
+
+user: Bryan starts exercising at home during quarantine. To start, he decides to do 3 sets of 15 push-ups each. Near the end of the third set, he gets tired and does 5 fewer push-ups. How many push-ups did he do in total?
+assistant: In total, Bryan would have done 3 sets * 15 push-ups/set = <<3*15=45>>45 push-ups.
+Subtracting the push-ups he didn't do in the third set, Bryan did 45 push-ups - 5 push-ups = <<45-5=40>>40 push-ups.
+#### 40
+
+user: Martha has 18 crayons. She lost half of them, so she bought a new set of 20 crayons. How many crayons in total does Martha have after the purchase?
+assistant: In the beginning, Martha lost 18 / 2 = <<18/2=9>>9 crayons.
+So after she bought a set of new crayons, she has in total 9 + 20 = <<9+20=29>>29 crayons.
+#### 29
+
+user: Steve spends 1/3 of the day sleeping, 1/6 of the day in school, 1/12 of the day making assignments, and the rest of the day with his family. How many hours does Steve spend with his family in a day?
+assistant: Steve spends 24/3 = <<24/3=8>>8 hours sleeping.
+He spends 24/6 = <<24/6=4>>4 hours in school.
+He spends 24/12 = <<24/12=2>>2 hours making assignments.
+He spends 8 + 4 + 2 = <<8+4+2=14>>14 hours either sleeping, going to school, or making assignments.
+Hence, Steve spends 24 - 14 = <<24-14=10>>10 hours with his family.
+#### 10
+
+user: Tom plays 9 rounds of golf.  He takes an average of 4 strokes per hole.  The par value per hole is 3.  How many strokes over par was he?
+assistant: He took 4*9=<<4*9=36>>36 strokes
+Par is 9*3=<<9*3=27>>27 strokes
+So he was 36-27=<<36-27=9>>9 strokes over par
+#### 9
+
+user: Nick hides 10 chocolates in his closet. His brother Alix hides 3 times as many chocolates than Nick hides. Last night, their mom found and took 5 chocolates from Alix. How many more chocolates does Alix have than Nick?
+assistant: Alix has 3 * 10 = <<3*10=30>>30 chocolates.
+After his mom took 5 chocolates, Alix has now 30 - 5 = <<30-5=25>>25 chocolate.
+So Alix has 25 - 10 = <<25-10=15>>15 chocolates more than Nick.
+#### 15
+
+user: Lenny bought 20 boxes of pens. Each box contained  5 pens. She gave 40% of the pens to her close friends and one-fourth of what's left to her classmates. How many pens were left for Lenny?
+assistant: Lenny has 20 x 5 = <<20*5=100>>100 pens.
+She gave her close friends 100 x 40% = <<100*40*.01=40>>40 pens.
+So, 100 - 40 = <<100-40=60>>60 pens were left.
+Half of 60 is 60/4= <<60/4=15>>15 pens.
+Thus, Lenny has 60 - 15 = <<60-15=45>>45 pens left.
+#### 45
+
+user: While passing by a store, Miley noticed that a bag that cost $150 last week is now on sale for $135. What percent is the discount?
+assistant: The bag is now sold for $150 - $135 = $<<150-135=15>>15 less.
+The discount is 15/150 = 1/10.
+Thus, the percent discount is 1/10 x 100% = 10%.
+#### 10
+
+user: There are 100 jellybeans in a glass jar.  Mrs. Copper’s kindergarten class normally has 24 kids, but 2 children called in sick and stayed home that day. The remaining children who attended school eat 3 jellybeans each. How many jellybeans are still left in the jar?
+assistant: With the sick children who stayed home, there are this many kindergarten students in the class: 24 - 2 = <<24-2=22>>22 kids.
+This many jellybeans are eaten: 22 x 3 = <<22*3=66>>66 jellybeans.
+This many jellybeans are still left in the jar: 100 - 66 = <<100-66=34>>34 jellybeans.
+#### 34
+
+user: Every week, Lucas makes 4 pieces of chocolate candy for each of his students on Monday. He made 40 pieces of chocolate candy last Monday. This upcoming Monday, 3 of Lucas' students will not be coming to class. How many pieces of chocolate candy will Lucas make for his class on Monday?
+assistant: Since Lucas makes 4 pieces of chocolate per student, he has 40 / 4 = <<40/4=10>>10 students.
+This upcoming Monday, there will be 10 - 3 = <<10-3=7>>7 students.
+Lucas will make 4 * 7 = <<4*7=28>>28 pieces of chocolate candy.
+#### 28
+
+user: Randy has 1 more baseball glove than 7 times the number of bats he has. If he has 29 baseball gloves, how many bats does he have?
+assistant: 7 times the number of bats Randy has is 29-1=28.
+Randy has 28/7=<<28/7=4>>4 bats.
+#### 4
+
+user: Tony wants to build the longest rope he possibly can, so he collects all the rope in his home. He finds an 8-foot rope, a 20-foot rope, three 2 foot ropes, and a 7-foot rope. each knot between the ropes makes him lose 1.2 foot per knot. How long is his rope when he's done tying them all together?
+assistant: The combined length of all the rope is 41 feet because 8 + 20 + (2 x 3) + 7 = <<8+20+(2*3)+7=41>>41
+He loses 6 feet from the knots because 5 x 1.2 = <<5*1.2=6>>6
+The final length is 35 feet because 41 - 6 = <<41-6=35>>35
+#### 35
+
+user: Shonda is throwing an Easter egg hunt for her 2 kids and their 10 friends. She is also supplying enough eggs for herself and the 7 other adults there to find eggs as well. If there are 15 Easter egg baskets for everyone to share and each ends up holding 12 Easter eggs, when they equally distribute all of the Easter eggs to everyone, how many eggs does each person get?
+assistant: There are 15 Easter egg baskets with 12 Easter eggs in them, 15 x 12 = <<15*12=180>>180 Easter eggs.
+There are 7 adults + Shonda (1) + 2 of Shonda's kids + 10 of their friends = <<7+1+2+10=20>>20 people at the Easter egg hunt.
+There are 180 Easter eggs for 20 people, 180 / 20 = <<180/20=9>>9 Easter eggs each for everyone.
+#### 9
+
+user: The city is holding its annual rubber duck race for charity.  The regular size rubber ducks are $3.00 each and the large size rubber duck is $5.00 each.  All of the rubber ducks will be dropped into the river at the same time and the first duck that floats across the finish line wins.  They sold 221 regular size ducks and 185 large size ducks.  How much money did the city raise for charity?
+assistant: They sold 221 regular size rubber ducks at $3.00 each so they made 221*3 = $<<221*3=663.00>>663.00
+They sold 185 large rubber ducks at $5.00 each so they made 185*5 = $<<185*5=925.00>>925.00
+The regular size ducks brought in $663.00 and the large brought in $925.00 for a total of 663+925 = $<<663+925=1588.00>>1,588.00 for charity
+#### 1588
+
+user: Jonah decided to set up an aquarium. He started with 14 small fish. He added 2 more, but they ate 6 of his original fish before he could remove them and take them back to the store. He exchanged them for 3 new fish. How many fish does Jonah have now?
+assistant: Jonah started with 14 fish + 2 more = <<14+2=16>>16 fish.
+Of the 16 fish – 6 were eaten – 2 were returned to the store = 8 fish.
+After he returned the fish to the store, he exchanged them for 3 new fish + 8 fish that were left = <<3+8=11>>11 fish now in his tank.
+#### 11
+
+user: Out of the 300 comic books in a comic store, 30% are liked by females, males like 120, and both genders don't like the rest. What percentage of the comic books are disliked by both males and females?
+assistant: The number of comic books that females like is 30/100*300=<<30/100*300=90>>90 books
+Together, both males and females like 90+120=<<90+120=210>>210 comic books.
+The number of comic books that are disliked by both males and females is 300-210=<<300-210=90>>90
+The percentage of books that are disliked by both genders is 90/300*100=<<90/300*100=30>>30%
+#### 30
+
+user: Sabrina went to the library and found a historical series novel called The Rangers Apprentice. There are 14 books in the series, and each book has 200 pages. She read four books in a month and half the number of books remaining in the second month. What's the total number of pages Sabrina has to read to finish the whole series?
+assistant: The total number of pages in the series is 14 books * 200 pages/book = <<14*200=2800>>2800 pages.
+Sabrina read 4 books *200 pages/book = <<4*200=800>>800 pages in the first month.
+She still has 14 books - 4 books = <<14-4=10>>10 books after reading four books.
+In the second month, she read 1/2*10 books = <<1/2*10=5>>5 books.
+The total number of pages she read is 5 books * 200 pages/book = <<5*200=1000>>1000 in the second month.
+In total, Sabrina 1000 pages + 800 pages = <<1000+800=1800>>1800 pages in two months.
+Sabrina has to read 2800 pages - 1800 pages = <<2800-1800=1000>>1000 more pages to complete the total series.
+#### 1000
+
+user: For 6 weeks in the summer, Erica treats herself to 1 ice cream cone from the ice cream truck.  Monday, Wednesday and Friday she gets a $2.00 orange creamsicle.  Tuesday and Thursday she gets a $1.50 ice cream sandwich.  Saturday and Sunday she gets a $3.00 Nutty-Buddy.  How much money does she spend on ice cream in 6 weeks?
+assistant: Mon, Wed, Fri she gets a $2.00 orange creamsicle so that's 3 days * $2/day = $<<3*2=6.00>>6.00
+Tue and Thur she gets a $1.50 ice cream sandwich so that's 2 days * $1.50/day = $<<2*1.5=3.00>>3.00
+Sat and Sun she gets a $3.00 nutty-buddy so that's 2 days * $3/day = $<<2*3=6.00>>6.00
+In one week she spends $6 + $3 + $6 = $<<6+3+6=15.00>>15.00
+Over 6 weeks she spends 6 weeks * $15/week = $<<6*15=90.00>>90.00
+#### 90
+
+user: Tom and Tim both brought 4, six-sided dice to school. How many total sides are there?
+assistant: There are 8 total dice because 4 plus 4 equals 8
+There are 48 sides because 8 times six equals <<8*6=48>>48
+#### 48
+
+user: Pat’s computer password is made up of several kinds of alphanumeric and symbol characters for security. He uses a string of eight random lowercase letters, a string half that length of alternating upper case letters and numbers, and one symbol on each end of the password. How many characters in all is Pat‘s computer password?
+assistant: The second string of characters is half as long as the first string, so it is 8 / 2 = <<8/2=4>>4 characters long.
+The password has one symbol on each end, so it has 1 * 2 = <<1*2=2>>2 symbol characters.
+In all, Pat’s computer password is 8 + 4 + 2 = <<8+4+2=14>>14 characters long.
+#### 14
+
+user: Toby, the Alaskan Malamute, can pull a sled at a speed of 20 miles per hour if the sled is unloaded, but he pulls the same sled at a speed of 10 miles per hour if the sled is fully loaded.  If Toby takes a continuous 4-part journey, first pulling the loaded sled for 180 miles, then pulling the unloaded sled for 120 miles, then pulling the loaded sled 80 miles, and finally, pulling the unloaded sled another 140 miles, how many hours in total will Toby spend pulling the sled?
+assistant: Pulling a loaded sled at 10 mph for 180 miles takes 180/10=<<180/10=18>>18 hours
+Pulling an unloaded sled at 20 mph for 120 miles takes 120/20=<<120/20=6>>6 hours
+Pulling a loaded sled at 10 mph for 80 miles takes 80/10=<<80/10=8>>8 hours
+Pulling an unloaded sled at 20 mph for 140 miles takes 140/20=<<140/20=7>>7 hours
+In total, Toby will have pulled the sled for 18+6+8+7=<<18+6+8+7=39>>39 hours
+#### 39
+
+user: There are 200 more red apples than green apples in a grocery store. A truck arrives and delivers another 340 green apples. If there were originally 32 green apples, how many more green apples than red apples are there in the store now?
+assistant: There are 200 + 32 = <<200+32=232>>232 red apples.
+After the delivery there are 340 + 32 = <<340+32=372>>372 green apples
+There are now 372 - 232 = <<372-232=140>>140 more green apples than red apples now.
+#### 140
+
+user: Lucy works in a pet shop. She can clean 2 aquariums in 3 hours. If Lucy is working 24 hours this week, how many aquariums could she clean?
+assistant: We know how many aquariums Lucy can clean in a 3-hour increment. This week, Lucy will work for 24 / 3 = <<24/3=8>>8 increments.
+Lucy can clean 2 aquariums per increment, so she can clean 2 x 8 = <<2*8=16>>16 aquariums.
+#### 16
+
+user: Toby is in a juggling contest with a friend. The winner is whoever gets the most objects rotated around in 4 minutes. Toby has 5 baseballs and each one makes 80 rotations. His friend has 4 apples and each one makes 101 rotations. How many total rotations of objects are made by the winner?
+assistant: Toby gets 400 full rotations because 5 x 80 = <<5*80=400>>400
+His friend get 404 rotations because 4 x 101 = <<4*101=404>>404
+The winner rotated 404 objects because 404 > 400
+#### 404

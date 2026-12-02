@@ -1,0 +1,262 @@
+user: Write a function to multiply the adjacent elements of the given tuple.
+assistant: def multiply_elements(test_tup):
+  res = tuple(i * j for i, j in zip(test_tup, test_tup[1:]))
+  return (res)
+
+user: Write a function to pack consecutive duplicates of a given list elements into sublists.
+assistant: from itertools import groupby
+def pack_consecutive_duplicates(list1):
+    return [list(group) for key, group in groupby(list1)]
+
+user: Write a python function to access multiple elements of specified index from a given list.
+assistant: def access_elements(nums, list_index):
+    result = [nums[i] for i in list_index]
+    return result
+
+user: Write a python function to find the sum of all even natural numbers within the range l and r.
+assistant: def sum_Natural(n): 
+    sum = (n * (n + 1)) 
+    return int(sum) 
+def sum_Even(l,r): 
+    return (sum_Natural(int(r / 2)) - sum_Natural(int((l - 1) / 2)))
+
+user: Write a function to create a list taking alternate elements from another given list.
+assistant: def alternate_elements(list1):
+    result=[]
+    for item in list1[::2]:
+        result.append(item)
+    return result
+
+user: Write a function to add two integers. however, if the sum is between the given range it will return 20.
+assistant: def sum_nums(x, y,m,n):
+    sum_nums= x + y
+    if sum_nums in range(m, n):
+        return 20
+    else:
+        return sum_nums
+
+user: Write a function to find the maximum of nth column from the given tuple list.
+assistant: def max_of_nth(test_list, N):
+  res = max([sub[N] for sub in test_list])
+  return (res)
+
+user: Write a function to calculate the standard deviation.
+assistant: import math
+import sys
+def sd_calc(data):
+    n = len(data)
+    if n <= 1:
+        return 0.0
+    mean, sd = avg_calc(data), 0.0
+    for el in data:
+        sd += (float(el) - mean)**2
+    sd = math.sqrt(sd / float(n-1))
+    return sd
+def avg_calc(ls):
+    n, mean = len(ls), 0.0
+    if n <= 1:
+        return ls[0]
+    for el in ls:
+        mean = mean + float(el)
+    mean = mean / float(n)
+    return mean
+
+user: Write a function to count number of unique lists within a list.
+assistant: def unique_sublists(list1):
+    result ={}
+    for l in  list1: 
+        result.setdefault(tuple(l), list()).append(1) 
+    for a, b in result.items(): 
+        result[a] = sum(b)
+    return result
+
+user: Write a python function to find the average of even numbers till a given even number.
+assistant: def average_Even(n) : 
+    if (n% 2!= 0) : 
+        return ("Invalid Input") 
+        return -1  
+    sm = 0
+    count = 0
+    while (n>= 2) : 
+        count = count+1
+        sm = sm+n 
+        n = n-2
+    return sm // count
+
+user: Write a python function to remove even numbers from a given list.
+assistant: def remove_even(l):
+    for i in l:
+        if i % 2 == 0:
+            l.remove(i)
+    return l
+
+user: Write a python function to find the first repeated character in a given string.
+assistant: def first_repeated_char(str1):
+  for index,c in enumerate(str1):
+    if str1[:index+1].count(c) > 1:
+      return c 
+  return "None"
+
+user: Write a function that matches a word containing 'z', not at the start or end of the word.
+assistant: import re
+def text_match_wordz_middle(text):
+        patterns = '\Bz\B'
+        if re.search(patterns,  text):
+                return 'Found a match!'
+        else:
+                return('Not matched!')
+
+user: Write a function to count the same pair in two given lists using map function.
+assistant: from operator import eq
+def count_same_pair(nums1, nums2):
+    result = sum(map(eq, nums1, nums2))
+    return result
+
+user: Write a function to divide two lists using map and lambda function.
+assistant: def div_list(nums1,nums2):
+  result = map(lambda x, y: x / y, nums1, nums2)
+  return list(result)
+
+user: Write a python function to check for odd parity of a given number.
+assistant: def check_Odd_Parity(x): 
+    parity = 0
+    while (x != 0): 
+        x = x & (x - 1) 
+        parity += 1
+    if (parity % 2 == 1): 
+        return True
+    else: 
+        return False
+
+user: Write a function to extract specified number of elements from a given list, which follow each other continuously.
+assistant: from itertools import groupby 
+def extract_elements(numbers, n):
+    result = [i for i, j in groupby(numbers) if len(list(j)) == n] 
+    return result
+
+user: Write a function to validate a gregorian date.
+assistant: import datetime
+def check_date(m, d, y):
+    try:
+        m, d, y = map(int, (m, d, y))
+        datetime.date(y, m, d)
+        return True
+    except ValueError:
+        return False
+
+user: Write a function to check if the triangle is valid or not.
+assistant: def validity_triangle(a,b,c):
+ total = a + b + c
+ if total == 180:
+    return True
+ else:
+    return False
+
+user: Write a python function to check whether the given string is made up of two alternating characters or not.
+assistant: def is_Two_Alter(s):  
+    for i in range (len( s) - 2) : 
+        if (s[i] != s[i + 2]) : 
+            return False
+    if (s[0] == s[1]): 
+        return False
+    return True
+
+user: Write a python function to check whether the word is present in a given sentence or not.
+assistant: def is_Word_Present(sentence,word): 
+    s = sentence.split(" ") 
+    for i in s:  
+        if (i == word): 
+            return True
+    return False
+
+user: Write a function to check if each element of second tuple is smaller than its corresponding index in first tuple.
+assistant: def check_smaller(test_tup1, test_tup2):
+  res = all(x > y for x, y in zip(test_tup1, test_tup2))
+  return (res)
+
+user: Write a python function to move all zeroes to the end of the given list.
+assistant: def move_zero(num_list):
+    a = [0 for i in range(num_list.count(0))]
+    x = [ i for i in num_list if i != 0]
+    x.extend(a)
+    return (x)
+
+user: Write a function to remove consecutive duplicates of a given list.
+assistant: from itertools import groupby
+def consecutive_duplicates(nums):
+    return [key for key, group in groupby(nums)]
+
+user: Write a function to calculate the height of the given binary tree.
+assistant: class Node: 
+	def __init__(self, data): 
+		self.data = data 
+		self.left = None
+		self.right = None
+def max_height(node): 
+	if node is None: 
+		return 0 ; 
+	else : 
+		left_height = max_height(node.left) 
+		right_height = max_height(node.right) 
+		if (left_height > right_height): 
+			return left_height+1
+		else: 
+			return right_height+1
+
+user: Write a function to find whether an array is subset of another array.
+assistant: def is_subset(arr1, m, arr2, n): 
+	hashset = set() 
+	for i in range(0, m): 
+		hashset.add(arr1[i]) 
+	for i in range(0, n): 
+		if arr2[i] in hashset: 
+			continue
+		else: 
+			return False
+	return True
+
+user: Write a python function to check whether the given two numbers have same number of digits or not.
+assistant: def same_Length(A,B): 
+    while (A > 0 and B > 0): 
+        A = A / 10; 
+        B = B / 10; 
+    if (A == 0 and B == 0): 
+        return True; 
+    return False;
+
+user: Write a python function to find the length of the last word in a given string.
+assistant: def length_Of_Last_Word(a): 
+    l = 0
+    x = a.strip() 
+    for i in range(len(x)): 
+        if x[i] == " ": 
+            l = 0
+        else: 
+            l += 1
+    return l
+
+user: Write a function to find length of the string.
+assistant: def string_length(str1):
+    count = 0
+    for char in str1:
+        count += 1
+    return count
+
+user: Write a python function to reverse an array upto a given position.
+assistant: def reverse_Array_Upto_K(input, k): 
+  return (input[k-1::-1] + input[k:])
+
+user: Write a function to sort the given tuple list basis the total digits in tuple.
+assistant: def count_digs(tup):
+  return sum([len(str(ele)) for ele in tup ]) 
+def sort_list(test_list):
+  test_list.sort(key = count_digs)
+  return (str(test_list))
+
+user: Write a function to caluclate arc length of an angle.
+assistant: def arc_length(d,a):
+    pi=22/7
+    if a >= 360:
+        return None
+    arclength = (pi*d) * (a/360)
+    return arclength

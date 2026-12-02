@@ -1,0 +1,7 @@
+phase,quantization,workload,mean_k_kl,mean_v_kl,k_to_v_kl_ratio,layers_where_k_exceeds_v
+phase5a,q4_0,arc_easy,0.0116199375,0.0007973125000000001,14.57388100650623,16
+phase5a,q4_0,mathqa,0.01907025,0.0012733125,14.976881166249449,16
+phase5a,q4_0,mmlu_college_computer_science,0.0110445,0.0007186875,15.367597182363683,16
+phase5a,q8_0,arc_easy,9.15e-05,6e-06,15.25,16
+phase5a,q8_0,mathqa,0.0001638125,6.750000000000001e-06,24.268518518518515,16
+phase5a,q8_0,mmlu_college_computer_science,9.01875e-05,4.75e-06,18.986842105263158,16

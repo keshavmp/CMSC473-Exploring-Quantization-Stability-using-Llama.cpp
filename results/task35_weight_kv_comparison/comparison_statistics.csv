@@ -1,0 +1,11 @@
+comparison,precision,tensor,domain,spearman,mean_absolute_rank_difference,top_3_overlap,top_3_overlap_percent,top_3_shared_layers,top_5_overlap,top_5_overlap_percent,top_5_shared_layers,bottom_3_overlap,bottom_3_shared_layers
+local_error,Q4,K,aggregate,-0.008823529411764706,5.375,0,0.0,,1,20.0,6,1,14
+local_error,Q4,V,aggregate,-0.09705882352941177,5.5,1,33.333333333333336,5,2,40.0,"1,5",1,14
+local_error,Q8,K,aggregate,-0.07647058823529412,5.5,0,0.0,,1,20.0,6,1,14
+local_error,Q8,V,aggregate,-0.055882352941176466,5.25,1,33.333333333333336,5,2,40.0,"1,5",1,14
+kl,Q4,K,chat,-0.19999999999999998,5.75,1,33.333333333333336,1,2,40.0,"1,9",0,
+kl,Q4,V,chat,0.22352941176470587,4.625,1,33.333333333333336,1,3,60.0,"0,1,15",0,
+kl,Q4,K,math,0.3,4.5,1,33.333333333333336,1,1,20.0,1,2,"13,14"
+kl,Q4,V,math,0.5,3.5,1,33.333333333333336,1,1,20.0,1,3,"12,13,14"
+kl,Q4,K,code,0.33554092969199834,4.25,1,33.333333333333336,1,1,20.0,1,2,"13,14"
+kl,Q4,V,code,0.43708621104615575,3.875,1,33.333333333333336,1,1,20.0,1,2,"13,14"

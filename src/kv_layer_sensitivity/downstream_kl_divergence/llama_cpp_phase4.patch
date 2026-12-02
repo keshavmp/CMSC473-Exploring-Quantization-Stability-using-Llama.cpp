@@ -1,0 +1,95 @@
+diff --git a/src/llama-kv-cache.cpp b/src/llama-kv-cache.cpp
+index 332d1abe0..ae5eea841 100644
+--- a/src/llama-kv-cache.cpp
++++ b/src/llama-kv-cache.cpp
+@@ -14,6 +14,9 @@
+ #include <stdexcept>
+ #include <unordered_map>
+ 
++#include <cstdlib>
++#include <cstring>
++
+ static bool ggml_is_power_of_2(int n) {
+     return (n & (n - 1)) == 0;
+ }
+@@ -230,8 +233,53 @@ llama_kv_cache::llama_kv_cache(
+         const bool has_k = true;
+         const bool has_v = !is_mla;
+ 
+-        ggml_tensor * k = has_k ? ggml_new_tensor_3d(ctx, type_k, n_embd_k_gqa, kv_size, n_stream) : nullptr;
+-        ggml_tensor * v = has_v ? ggml_new_tensor_3d(ctx, type_v, n_embd_v_gqa, kv_size, n_stream) : nullptr;
++
++        //original llama.cpp implementation
++        //ggml_tensor * k = has_k ? ggml_new_tensor_3d(ctx, type_k, n_embd_k_gqa, kv_size, n_stream) : nullptr;
++        //ggml_tensor * v = has_v ? ggml_new_tensor_3d(ctx, type_v, n_embd_v_gqa, kv_size, n_stream) : nullptr;
++
++        // Task 31: Experimental layer-specific KV-cache quantization
++        ggml_type layer_type_k = type_k;
++        ggml_type layer_type_v = type_v;
++
++        const char * override_layer =
++            std::getenv("LLAMA_KV_OVERRIDE_LAYER");
++
++        const char * override_tensor =
++            std::getenv("LLAMA_KV_OVERRIDE_TENSOR");
++
++        const char * override_type =
++            std::getenv("LLAMA_KV_OVERRIDE_TYPE");
++
++        if (override_layer && override_tensor && override_type) {
++            char * end = nullptr;
++            const long target_layer =
++                std::strtol(override_layer, &end, 10);
++
++            if (end != override_layer &&
++                *end == '\0' &&
++                target_layer == il) {
++
++                ggml_type target_type = GGML_TYPE_COUNT;
++
++                if (std::strcmp(override_type, "q4_0") == 0) {
++                    target_type = GGML_TYPE_Q4_0;
++                } else if (std::strcmp(override_type, "q8_0") == 0) {
++                    target_type = GGML_TYPE_Q8_0;
++                }
++
++                if (target_type != GGML_TYPE_COUNT) {
++                    if (std::strcmp(override_tensor, "k") == 0) {
++                        layer_type_k = target_type;
++                    } else if (std::strcmp(override_tensor, "v") == 0) {
++                        layer_type_v = target_type;
++                    }
++                }
++            }
++        }
++
++        ggml_tensor * k = has_k ? ggml_new_tensor_3d(ctx, layer_type_k, n_embd_k_gqa, kv_size, n_stream) : nullptr;
++        ggml_tensor * v = has_v ? ggml_new_tensor_3d(ctx, layer_type_v, n_embd_v_gqa, kv_size, n_stream) : nullptr;
+ 
+         has_k && ggml_format_name(k, "cache_%sk_l%d", name_tag, il);
+         has_v && ggml_format_name(v, "cache_%sv_l%d", name_tag, il);
+@@ -1241,6 +1289,12 @@ ggml_tensor * llama_kv_cache::get_k_storage(int32_t il) const {
+     return layers[ikv].k;
+ }
+ 
++ggml_tensor * llama_kv_cache::get_v_storage(int32_t il) const {
++    const int32_t ikv = map_layer_ids.at(il);
++
++    return layers[ikv].v;
++}
++
+ const llama_kv_cells & llama_kv_cache::get_cells(llama_seq_id seq_id) const {
+     GGML_ASSERT(seq_id >= 0 && (size_t) seq_id < seq_to_stream.size());
+ 
+diff --git a/src/llama-kv-cache.h b/src/llama-kv-cache.h
+index c4d8699de..f1f00f6d3 100644
+--- a/src/llama-kv-cache.h
++++ b/src/llama-kv-cache.h
+@@ -165,6 +165,7 @@ public:
+ 
+     std::vector<uint32_t> get_layer_ids() const;
+     ggml_tensor * get_k_storage(int32_t il) const;
++    ggml_tensor * get_v_storage(int32_t il) const;
+ 
+     const llama_kv_cells & get_cells(llama_seq_id seq_id) const;
+ 

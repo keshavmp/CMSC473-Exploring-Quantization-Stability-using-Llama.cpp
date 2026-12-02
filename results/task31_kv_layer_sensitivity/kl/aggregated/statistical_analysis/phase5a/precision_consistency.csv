@@ -1,0 +1,9 @@
+phase,tensor,workload,spearman,top_k_overlap,top_k_overlap_percent,shared_layers
+phase5a,k,arc_easy,0.9764369941475092,3,100.0,"2,3,4"
+phase5a,k,mathqa,0.9294117647058824,1,33.333333333333336,3
+phase5a,k,mmlu_college_computer_science,0.9528065053757717,3,100.0,"1,3,4"
+phase5a,k,all_workloads,0.9794117647058824,3,100.0,"1,3,4"
+phase5a,v,arc_easy,0.7983141991234286,1,33.333333333333336,1
+phase5a,v,mathqa,0.9402278034817345,2,66.66666666666667,"1,3"
+phase5a,v,mmlu_college_computer_science,0.9530206065345816,2,66.66666666666667,"1,3"
+phase5a,v,all_workloads,0.9088235294117648,2,66.66666666666667,"1,3"
