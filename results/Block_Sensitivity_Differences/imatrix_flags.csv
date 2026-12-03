@@ -1,0 +1,4 @@
+precision,domain,stored_type,error,rank_among_all_tensors,tensors,rank_among_ffn_down,times_median_other_ffn_down
+Q6,chat,Q6_K,0.0004018428319332154,24,112,4,1.13
+Q6,code,Q6_K,0.000401845906362216,22,112,4,1.2
+Q6,math,Q6_K,0.00040184062459450355,21,112,4,1.15
