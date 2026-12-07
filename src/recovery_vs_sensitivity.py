@@ -11,18 +11,25 @@ precision even though the recipes mix types. KL sensitivity comes from src/sensi
                   matched one (calibration = measurement domain)
     correlations  Spearman between local recovery and KL sensitivity across the 16 blocks (with and without block 1)
                   and across the 7 tensor types, at Q2, Q4 and Q6
+    figure        recovery_by_block.png: per block, bars = percent of the no-imatrix error the imatrix removes, dots =
+                  measured KL added when only that block is quantized (right axis, log): does the imatrix reduce
+                  error where the model is sensitive?
 
     python -m src.recovery_vs_sensitivity                          # Llama, results/Block_Sensitivity_Differences
     python -m src.recovery_vs_sensitivity --errors path/to/local_tensor_detail.csv --only Llama
     python -m src.recovery_vs_sensitivity --output-dir report      # write the CSVs elsewhere
 
-Writes recovery_by_group.csv and recovery_vs_kl.csv next to the sensitivity CSVs. The local error is a diagonal
+Writes recovery_by_group.csv, recovery_vs_kl.csv and recovery_by_block.png next to the sensitivity CSVs. The local error is a diagonal
 activation-weighted proxy, so a weak match with KL is a limit of that proxy. Recovery at Q8 is a negative control.
 """
 
 import argparse
 from pathlib import Path
 
+import matplotlib
+
+matplotlib.use("Agg")  # save figures without a display
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
@@ -66,7 +73,7 @@ def correlations(table: pd.DataFrame, kl: dict) -> pd.DataFrame:
     for level in LEVELS:
         at_level = table[table["level"] == level]
         for kind, key, measured in (("blocks", "layer", kl["block"]), ("tensor types", "tensor_type", kl["tensor"])):
-            recovery = at_level.groupby(key).apply(pooled_recovery, include_groups=False)
+            recovery = pd.Series({name: pooled_recovery(rows) for name, rows in at_level.groupby(key)})
             sensitivity = measured[measured["level"] == level].groupby("changed")["sensitivity"].mean()
             both = pd.concat([recovery, sensitivity], axis=1, keys=["recovery", "kl"]).dropna()
             for skip in ([False, True] if kind == "blocks" else [False]):
@@ -77,6 +84,32 @@ def correlations(table: pd.DataFrame, kl: dict) -> pd.DataFrame:
                 rows.append(dict(comparison=kind + (" without block 1" if skip else ""), precision=f"Q{level}", n=len(part),
                                  rho=round(rho, 2), p=round(p, 4)))
     return pd.DataFrame(rows)
+
+
+def save_plot(table: pd.DataFrame, measured: pd.DataFrame, path: Path) -> None:
+    """One panel per precision: bars = imatrix recovery of each block, dots = measured KL of that block (right axis).
+
+    Block 1, the most KL-sensitive block, is drawn in red. The question the figure answers is whether the bars are
+    taller where the dots are higher, i.e. whether the imatrix removes more error where the model is sensitive.
+    """
+    levels = [level for level in LEVELS if level in set(table["level"])]
+    fig, axes = plt.subplots(1, len(levels), figsize=(5.8 * len(levels), 4.8), squeeze=False)
+    for ax, level in zip(axes[0], levels):
+        recovery = pd.Series({block: pooled_recovery(rows) for block, rows in table[table["level"] == level].groupby("layer")})
+        ax.bar(recovery.index, recovery.values, color=["tab:red" if b == 1 else "tab:blue" for b in recovery.index], alpha=0.75)
+        ax.set_xticks(list(recovery.index))
+        ax.set_xlabel("block (blk.N)")
+        ax.set_ylabel("error removed by the imatrix (%)")
+        ax.set_title(f"Q{level}")
+        sensitivity = measured[measured["level"] == level].groupby("changed")["sensitivity"].mean()
+        right = ax.twinx()  # measured KL on a log axis, so block 1 and the rest fit on one scale
+        right.set_yscale("log")
+        right.plot(sensitivity.index, sensitivity.values, "ko", markerfacecolor="none", markersize=7)
+        right.set_ylabel("measured KL added (nats, log scale)")
+    fig.suptitle("Does the imatrix remove more error where the model is sensitive?  bars: error removed, circles: measured KL; block 1 in red")
+    fig.tight_layout()
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
 
 
 def main() -> None:
@@ -112,12 +145,15 @@ def main() -> None:
     print("\nStored types of blk.1.ffn_down by precision (the recipes mix types):")
     print(groups[groups["group"] == "blk.1.ffn_down"].drop_duplicates("precision")[["precision", "stored_types"]].to_string(index=False))
 
-    result = correlations(table, load_kl(folder))
+    kl = load_kl(folder)
+    result = correlations(table, kl)
     print("\nSpearman between local recovery and KL added over BF16 (positive = the imatrix helps more where the model is sensitive):")
     print(result.to_string(index=False))
     groups.to_csv(output_dir / "recovery_by_group.csv", index=False)
     result.to_csv(output_dir / "recovery_vs_kl.csv", index=False)
-    print(f"\nSaved: {output_dir / 'recovery_by_group.csv'}\nSaved: {output_dir / 'recovery_vs_kl.csv'}")
+    save_plot(table, kl["block"], output_dir / "recovery_by_block.png")
+    print(f"\nSaved: {output_dir / 'recovery_by_group.csv'}\nSaved: {output_dir / 'recovery_vs_kl.csv'}\n"
+          f"Saved: {output_dir / 'recovery_by_block.png'}")
 
 
 if __name__ == "__main__":
