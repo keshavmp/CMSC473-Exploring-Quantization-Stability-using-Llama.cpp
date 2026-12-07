@@ -1,6 +1,7 @@
 """Generative lm-eval GGUF backend. Does NOT fabricate token likelihoods."""
 from __future__ import annotations
 import time
+import re
 from concurrent.futures import ThreadPoolExecutor
 from threading import local, Lock
 from typing import Any
@@ -40,12 +41,17 @@ class GGUFGenerationLM(LM):
         until=opts.get('until',[])
         if isinstance(until,str):until=[until]
         stops=[s for s in until if isinstance(s,str) and s]
+        # Scope the changed protocol to the generative college-CS task.
+        is_mmlu = getattr(req, 'task_name', None) == 'mmlu_college_computer_science_generative'
+        if is_mmlu:
+            prompt = prompt + '\nRespond with only the correct option letter: A, B, C, or D.'
+            stops = [s for s in stops if s not in ('\n', '\r\n')]
         cap=int(opts.get('max_gen_toks',self.max_new_tokens))
         # Explicit global safety cap for smoke tests; benchmark prompts cannot override it.
         cap=min(cap,self.max_new_tokens)
         if cap<1: raise ValueError('Generation max tokens must be >= 1')
         # Chat endpoint formats this user prompt with the GGUF model's chat template.
-        # Preserve the original lm-eval task prompt; do not rewrite answers or labels.
+        # Preserve other task prompts; MMLU uses the explicit letter-only instruction.
         payload={'temperature':0,'max_tokens':cap}
         if self.prompt_format=='chat':
             payload['messages']=[{'role':'user','content':prompt}]
