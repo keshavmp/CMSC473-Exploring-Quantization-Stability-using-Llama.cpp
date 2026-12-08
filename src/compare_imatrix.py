@@ -37,6 +37,7 @@ matplotlib.use("Agg")  # save figures without a display
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.ticker import FuncFormatter, LogLocator, MaxNLocator, NullFormatter, ScalarFormatter
 
 try:
     from src.config import Config
@@ -179,8 +180,17 @@ def save_plot(blocks: pd.DataFrame, kl: pd.DataFrame, path: Path) -> None:
         for block, row in both.iterrows():
             ax.scatter(row["error"], row["kl"], color="tab:red" if block == 1 else "tab:blue")
             ax.annotate(str(block), (row["error"], row["kl"]), textcoords="offset points", xytext=(4, 3), fontsize=8)
-        ax.set_xscale("log")
+        # The imatrix error of the blocks spans well under one power of ten, so a log x-axis fills with overlapping
+        # labels. Use a linear x-axis with about four ticks and one shared scale factor (the "x 10^-4" at the corner).
+        x_format = ScalarFormatter(useMathText=True)
+        x_format.set_powerlimits((0, 0))
+        ax.xaxis.set_major_locator(MaxNLocator(4))
+        ax.xaxis.set_major_formatter(x_format)
+        # KL spans a few powers of ten, so keep y logarithmic, with plain-number labels at 1, 2 and 5 per decade.
         ax.set_yscale("log")
+        ax.yaxis.set_major_locator(LogLocator(base=10, subs=(1.0, 2.0, 5.0)))
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:g}"))
+        ax.yaxis.set_minor_formatter(NullFormatter())
         ax.set_title(f"Q{level}, mean of domains (block 1 in red)")
         ax.set_xlabel("imatrix activation-weighted error of the block")
         ax.set_ylabel("KL added over BF16 (nats)")
