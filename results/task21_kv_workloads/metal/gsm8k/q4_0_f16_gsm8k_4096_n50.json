@@ -1,0 +1,40 @@
+{
+  "model": "/Users/keshavnarasimhan/Documents/CMSC473/CMSC473-Exploring-Quantization-Stability-using-Llama.cpp/models/Llama-3.2-1B-Instruct-Q2_K.gguf",
+  "weight_quant": "Q2_K",
+  "k_type": "q4_0",
+  "v_type": "f16",
+  "context_limit": 4096,
+  "tasks": [
+    "gsm8k"
+  ],
+  "backend": "metal",
+  "gpu_layers_requested": 99,
+  "sample_limit": 50,
+  "quality": {
+    "gsm8k": {
+      "name": "gsm8k",
+      "alias": "gsm8k",
+      "sample_len": 50,
+      "exact_match,strict-match": 0.0,
+      "exact_match_stderr,strict-match": 0.0,
+      "exact_match,flexible-extract": 0.04,
+      "exact_match_stderr,flexible-extract": 0.02799416848895062
+    }
+  },
+  "performance": {
+    "prompt_tokens": 2967.0,
+    "generation_tokens": 20187.0,
+    "prompt_seconds": 13.329,
+    "generation_seconds_raw_unvalidated": 2326.12,
+    "prompt_tokens_per_second": 222.59734413684447,
+    "generation_tokens_per_second": null,
+    "max_observed_sequence_length": 640.0,
+    "evaluation_wall_seconds": 628.8114010000136
+  },
+  "memory": {
+    "baseline_rss_mb": 215.375,
+    "peak_rss_mb": 290.046875,
+    "peak_rss_delta_mb": 74.671875,
+    "measurement_note": "RSS measures llama-server process resident memory, not KV-cache-only memory or total GPU memory usage."
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "model": "/Users/keshavnarasimhan/Documents/CMSC473/CMSC473-Exploring-Quantization-Stability-using-Llama.cpp/models/Llama-3.2-1B-Instruct-Q2_K.gguf",
+  "weight_quant": "Q2_K",
+  "k_type": "q8_0",
+  "v_type": "q4_0",
+  "context_limit": 4096,
+  "tasks": [
+    "ifeval"
+  ],
+  "backend": "metal",
+  "gpu_layers_requested": 99,
+  "sample_limit": 15,
+  "quality": {
+    "ifeval": {
+      "name": "ifeval",
+      "alias": "ifeval",
+      "sample_len": 15,
+      "prompt_level_strict_acc,none": 0.26666666666666666,
+      "prompt_level_strict_acc_stderr,none": 0.11818736805705578,
+      "inst_level_strict_acc,none": 0.391304347826087,
+      "inst_level_strict_acc_stderr,none": "N/A",
+      "prompt_level_loose_acc,none": 0.3333333333333333,
+      "prompt_level_loose_acc_stderr,none": 0.12598815766974242,
+      "inst_level_loose_acc,none": 0.43478260869565216,
+      "inst_level_loose_acc_stderr,none": "N/A"
+    }
+  },
+  "performance": {
+    "prompt_tokens": 632.0,
+    "generation_tokens": 18427.0,
+    "prompt_seconds": 2.8102,
+    "generation_seconds_raw_unvalidated": 930.845,
+    "prompt_tokens_per_second": 224.8950252651057,
+    "generation_tokens_per_second": null,
+    "max_observed_sequence_length": 1356.0,
+    "evaluation_wall_seconds": 950.8366922079585
+  },
+  "memory": {
+    "baseline_rss_mb": 210.53125,
+    "peak_rss_mb": 217.34375,
+    "peak_rss_delta_mb": 6.8125,
+    "measurement_note": "RSS measures llama-server process resident memory, not KV-cache-only memory or total GPU memory usage."
+  }
+}
