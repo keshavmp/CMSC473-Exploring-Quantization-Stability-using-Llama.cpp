@@ -1,3 +1,4 @@
+
 import json
 import socket
 import subprocess
@@ -7,11 +8,10 @@ import lm_eval
 import psutil
 import requests
 import argparse
-
-
+from pathlib import Path
 
 # Support both package-style execution and direct execution.
-# The recommended command from the repository root is:
+# Recommended command from the repository root:
 # python -m src.run_kv_cache_experiments
 
 try:
@@ -20,12 +20,11 @@ except ModuleNotFoundError:
     from config import Config
 
 
-
 cfg = Config()
-
 
 # Resolve model, server executable, API address, and port
 # from the shared project configuration.
+
 MODEL = str(
     cfg.models_dir / "Llama-3.2-1B-Instruct-Q2_K.gguf"
 )
@@ -34,18 +33,15 @@ SERVER = str(cfg.llama_server)
 BASE_URL = cfg.base_url
 PORT = int(cfg.port)
 
+
 # ============================================================
 # 1. CONFIGURATION
 # ============================================================
 
-
- # Define experiment settings that can be changed from
-# the terminal instead of hard-coding them below.
 def parse_args():
     parser = argparse.ArgumentParser(
         description="Run a llama.cpp KV-cache quantization experiment"
     )
-
 
     # Key and value cache precisions are independent variables.
     parser.add_argument(
@@ -54,13 +50,15 @@ def parse_args():
         choices=["f16", "q8_0", "q4_0"],
         help="KV-cache key precision",
     )
+
     parser.add_argument(
         "--v-type",
         default="f16",
         choices=["f16", "q8_0", "q4_0"],
         help="KV-cache value precision",
     )
-     # Context capacity is held fixed when studying task type.
+
+    # Context capacity is held fixed when studying task type.
     parser.add_argument(
         "--context",
         type=int,
@@ -68,7 +66,8 @@ def parse_args():
         choices=[4096, 8192, 16384],
         help="Configured context capacity",
     )
-     # Select exactly one benchmark task per invocation.
+
+    # Select exactly one benchmark task per invocation.
     parser.add_argument(
         "--task",
         default="arc_easy",
@@ -81,11 +80,28 @@ def parse_args():
         ],
         help="lm-eval task to run",
     )
+
     parser.add_argument(
         "--limit",
         type=int,
         default=50,
         help="Maximum number of evaluation samples",
+    )
+
+    # Select CPU or Metal GPU execution.
+    parser.add_argument(
+        "--backend",
+        default="cpu",
+        choices=["cpu", "metal"],
+        help="Inference backend",
+    )
+
+    # Optional custom output directory.
+    parser.add_argument(
+        "--results-dir",
+        type=str,
+        default=None,
+        help="Optional custom experiment results directory",
     )
 
     args = parser.parse_args()
@@ -105,8 +121,9 @@ context_limit = args.context
 task_name = args.task
 tasks = [task_name]
 
-# CPU experiment
-gpu_layers = 0
+# Configure GPU offloading based on the selected backend.
+backend = args.backend
+gpu_layers = 0 if backend == "cpu" else 99
 
 SAMPLE_LIMIT = args.limit
 
@@ -121,8 +138,7 @@ def get_metric(metrics_text, metric_name):
     """Return a metric value, or None if it is missing."""
     prefix = metric_name + " "
 
-
-     # Find the line beginning with the requested metric name.
+    # Find the line beginning with the requested metric name.
     for line in metrics_text.splitlines():
         if line.startswith(prefix):
             try:
@@ -137,22 +153,19 @@ def get_metric(metrics_text, metric_name):
 def read_metrics():
     """Fetch metrics from llama-server."""
 
-
-     # The running server exposes measurements through /metrics.
     response = requests.get(
         f"{BASE_URL}/metrics",
         timeout=5,
     )
+
     response.raise_for_status()
+
     return response.text
 
 
 def metric_delta(before_text, after_text, metric_name):
     """Calculate the difference between two cumulative metrics."""
 
-
-    # Subtract the pre-evaluation reading from the post-evaluation
-    # reading to isolate activity during this experiment.
     before = get_metric(before_text, metric_name)
     after = get_metric(after_text, metric_name)
 
@@ -161,8 +174,7 @@ def metric_delta(before_text, after_text, metric_name):
 
     delta = after - before
 
-
-    # Avoid returning a negative difference
+    # Avoid returning a negative difference.
     return delta if delta >= 0 else None
 
 
@@ -172,7 +184,6 @@ def metric_delta(before_text, after_text, metric_name):
 
 def monitor_memory():
     global peak_memory_mb
-
 
     # Sample the llama-server process's resident memory while it
     # is running, keeping track of the largest observed value.
@@ -194,7 +205,7 @@ def monitor_memory():
         except psutil.NoSuchProcess:
             break
 
-         # Sample approximately every 100 milliseconds.
+        # Sample approximately every 100 milliseconds.
         stop_memory_monitor.wait(0.1)
 
 
@@ -211,13 +222,15 @@ if not __import__("os").path.isfile(SERVER):
         f"llama-server binary not found: {SERVER}"
     )
 
+
 print("Experiment configuration")
 print(f"Model: {MODEL}")
 print(f"K cache: {k_type}")
 print(f"V cache: {v_type}")
 print(f"Context limit: {context_limit}")
 print(f"Tasks: {tasks}")
-print(f"GPU layers: {gpu_layers}")
+print(f"Backend: {backend}")
+print(f"GPU layers requested: {gpu_layers}")
 print(f"Sample limit: {SAMPLE_LIMIT}")
 
 
@@ -234,9 +247,10 @@ with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
 # 5. SERVER SETUP
 # ============================================================
 
-
 # Launch llama-server as a separate operating-system process.
-# Each run gets the selected K/V precision and context capacity.
+# Each run gets the selected backend, K/V precision,
+# and context capacity.
+
 server_command = [
     SERVER,
     "-m", MODEL,
@@ -269,7 +283,10 @@ try:
 
     # Wait for the server to become ready, with a timeout.
     print("Waiting for server...")
-    startup_deadline = time.monotonic() + STARTUP_TIMEOUT_SECONDS
+
+    startup_deadline = (
+        time.monotonic() + STARTUP_TIMEOUT_SECONDS
+    )
 
     while True:
         if server.poll() is not None:
@@ -295,7 +312,7 @@ try:
                 break
 
         except requests.exceptions.RequestException:
-             # The server may still be starting up; try again.
+            # The server may still be starting up; try again.
             pass
 
         time.sleep(1)
@@ -315,6 +332,7 @@ try:
         target=monitor_memory,
         daemon=True,
     )
+
     memory_thread.start()
 
     # Metrics before evaluation.
@@ -325,23 +343,23 @@ try:
     # --------------------------------------------------------
 
     print("Running evaluation...")
+
     evaluation_start = time.perf_counter()
-
-
 
     # Evaluate the selected task through the running llama-server.
     # Use zero few-shot examples, a fixed sample limit, batch size 1,
     # and a fixed random seed for reproducibility where applicable.
 
-    # Use GSM8K-specific generation settings only for math reasoning.
     model_args = (
-       f"base_url={BASE_URL},timeout=600"
+        f"base_url={BASE_URL},timeout=600"
     )
 
+    # Preserve workload-specific generation settings.
     if task_name == "gsm8k":
         model_args += ",max_gen_toks=512"
+
     elif task_name == "ifeval":
-         model_args += ",parallel=1"
+        model_args += ",parallel=1"
 
     results = lm_eval.simple_evaluate(
         model="gguf",
@@ -362,9 +380,6 @@ try:
 
     # Metrics after evaluation.
     after_experiment_metrics = read_metrics()
-
-    
-
 
     # --------------------------------------------------------
     # Prompt-processing metrics
@@ -406,6 +421,7 @@ try:
     # The server's generation-time metric has produced implausible
     # values in previous runs. Keep token counts for diagnostics,
     # but do not report throughput until timing is validated.
+
     generation_tokens = metric_delta(
         before_experiment_metrics,
         after_experiment_metrics,
@@ -421,8 +437,6 @@ try:
 
     generation_tokens_per_second = None
 
-   
-
     # --------------------------------------------------------
     # Memory results
     # --------------------------------------------------------
@@ -434,8 +448,8 @@ try:
             peak_memory_mb - baseline_rss_mb
         ),
         "measurement_note": (
-            "RSS measures total llama-server process memory, "
-            "not KV-cache-only memory."
+            "RSS measures llama-server process resident memory, "
+            "not KV-cache-only memory or total GPU memory usage."
         ),
     }
 
@@ -455,10 +469,40 @@ try:
     }
 
     # --------------------------------------------------------
-    # Combine results
+    # Sample verification
     # --------------------------------------------------------
 
-    
+    evaluated_samples = results.get("samples", {}).get(task_name)
+
+    if evaluated_samples is not None:
+        actual_sample_count = len(evaluated_samples)
+
+        sample_ids = [
+            sample.get("doc_id")
+            for sample in evaluated_samples
+        ]
+
+        if actual_sample_count != SAMPLE_LIMIT:
+            print(
+                f"WARNING: Requested {SAMPLE_LIMIT} samples, "
+                f"but evaluated {actual_sample_count}."
+            )
+
+        if any(sample_id is None for sample_id in sample_ids):
+            print("WARNING: Some sample IDs are missing.")
+
+    else:
+        actual_sample_count = None
+        sample_ids = []
+
+        print(
+            "WARNING: lm_eval returned no sample logs "
+            f"for {task_name}."
+        )
+
+    # --------------------------------------------------------
+    # Combine results
+    # --------------------------------------------------------
 
     result = {
         "model": MODEL,
@@ -467,8 +511,11 @@ try:
         "v_type": v_type,
         "context_limit": context_limit,
         "tasks": tasks,
-        "backend": "cpu",
+        "backend": backend,
+        "gpu_layers_requested": gpu_layers,
         "sample_limit": SAMPLE_LIMIT,
+        "actual_sample_count": actual_sample_count,
+        "sample_ids": sample_ids,
         "quality": results["results"],
         "performance": performance,
         "memory": memory,
@@ -478,17 +525,30 @@ try:
     # Save results
     # --------------------------------------------------------
 
-    results_dir = cfg.results_dir / "task21_kv_workloads"
+    # Use a custom results root if provided.
+    # Otherwise preserve the existing directory structure.
+
+    results_root = (
+        Path(args.results_dir)
+        if args.results_dir is not None
+        else cfg.results_dir / "task21_kv_workloads"
+    )
+
+    results_dir = results_root / backend / task_name
+
     results_dir.mkdir(
         parents=True,
         exist_ok=True,
     )
 
-    ## gsm8k debugger
+    # Optional sample-level debugging.
     # if "samples" in results:
     #     sample_path = (
     #         results_dir
-    #         / f"{k_type}_{v_type}_{task_name}_{context_limit}_samples.json"
+    #         / (
+    #             f"{k_type}_{v_type}_{task_name}_"
+    #             f"{context_limit}_n{SAMPLE_LIMIT}_samples.json"
+    #         )
     #     )
     #     with open(sample_path, "w", encoding="utf-8") as f:
     #         json.dump(results["samples"], f, indent=2)
@@ -496,15 +556,19 @@ try:
     # else:
     #     print("WARNING: lm_eval returned no logged samples.")
 
+    # Include the sample limit so that smoke tests do not
+    # overwrite full evaluation results.
 
     filename = (
         results_dir
-        / f"{k_type}_{v_type}_{task_name}_{context_limit}.json"
+        / (
+            f"{k_type}_{v_type}_{task_name}_"
+            f"{context_limit}_n{SAMPLE_LIMIT}.json"
+        )
     )
 
     with open(filename, "w", encoding="utf-8") as f:
         json.dump(result, f, indent=2)
-
 
     # --------------------------------------------------------
     # Print results
@@ -513,6 +577,11 @@ try:
     print("\n" + "=" * 60)
     print("EXPERIMENT RESULTS")
     print("=" * 60)
+
+    print(f"Backend: {backend}")
+    print(f"GPU layers requested: {gpu_layers}")
+    print(f"Sample limit: {SAMPLE_LIMIT}")
+    print(f"Actual sample count: {actual_sample_count}")
 
     print(f"Quality: {results['results']}")
     print(f"Prompt tok/s: {prompt_tokens_per_second}")
@@ -549,6 +618,7 @@ finally:
     # Stop the server started by this runner.
     if server is not None and server.poll() is None:
         print("\nStopping server...")
+
         server.terminate()
 
         try:
