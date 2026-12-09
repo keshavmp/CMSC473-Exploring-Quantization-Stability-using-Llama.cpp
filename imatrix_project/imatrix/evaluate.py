@@ -6,6 +6,7 @@ For research keep --max-new-tokens consistent across all models; save BF16 separ
 from __future__ import annotations
 import argparse
 import json
+import re
 from pathlib import Path
 import time
 import pandas as pd
@@ -14,6 +15,18 @@ from .metrics import TASKS, PRIMARY, extract
 from .server import discover_server,managed_server
 
 ROOT=Path(__file__).resolve().parents[2]
+MMLU = 'mmlu_college_computer_science_generative'
+TASK_PRIMARY = {'gsm8k':'gsm8k_strict', 'ifeval':'ifeval_strict', MMLU:'mmlu_generative'}
+
+def mmlu_letter(text):
+    # Only explicit answer declarations or a leading option label; no guessing.
+    text = text.strip()
+    matches = re.findall(r'(?i)\b(?:the\s+)?(?:correct\s+|final\s+)?answer\s*(?:is|:)\s*[*` ]*\(?([A-D])\b', text)
+    if matches:
+        return matches[-1].upper()
+    match = re.match(r'^\s*[*`]*\(?([A-D])\)?(?:[.):]|[*`]*\s*$)', text)
+    return match.group(1) if match else None
+
 
 def inventory(root:Path)->dict[str,Path]:
     result={}
@@ -52,7 +65,14 @@ def load_results(folder:Path, models:dict[str,Path]):
         if not metrics.exists():continue
         with metrics.open(encoding='utf-8') as f:raw=json.load(f)
         record={'model':name,'size_mib':round(path.stat().st_size/(1024**2),3)}
-        record.update(extract(raw))
+        protocol = folder/name/'protocol.json'
+        settings = json.loads(protocol.read_text()) if protocol.exists() else {}
+        if settings.get('tasks') == [MMLU]:
+            record.update(raw[MMLU]['letter_scores'])
+        else:
+            record.update(extract(raw))
+            if 'letter_scores' in raw.get(MMLU, {}):
+                record.update(raw[MMLU]['letter_scores'])
         perf=folder/name/'performance.json'
         if perf.exists():record.update(json.loads(perf.read_text(encoding='utf-8')))
         records.append(record)
@@ -64,7 +84,11 @@ def write_reports(folder:Path,models:dict[str,Path]):
     if data.empty:
         print('No completed results to summarize.');return
     data.to_csv(folder/'benchmark_scores.csv',index=False)
-    build_reports(data,folder)
+    if 'gsm8k_strict' in data and 'ifeval_strict' in data and data[['gsm8k_strict','ifeval_strict','mmlu_generative']].notna().all().all():
+        build_reports(data,folder)
+    else:
+        (folder/'benchmark_report.md').write_text(
+            '# Selected-task benchmark results\n\nGenerative MMLU answer-letter scoring; unextractable answers count as incorrect. Not likelihood-based MMLU.\n\n```text\n'+data.to_string(index=False)+'\n```\n', encoding='utf-8')
     print('Saved',folder/'benchmark_scores.csv',flush=True)
 
 def run_one(name:str,path:Path,folder:Path,args):
@@ -73,7 +97,7 @@ def run_one(name:str,path:Path,folder:Path,args):
     from lm_eval.tasks import TaskManager
     start=time.monotonic()
     manager=TaskManager()
-    tasks=manager.load(list(TASKS))['tasks']
+    tasks=manager.load(args.tasks)['tasks']
     for task_name,task in tasks.items():
         if task.dump_config().get('output_type')!='generate_until':
             raise ValueError(f'{task_name} is not generative; cannot evaluate with this backend')
@@ -104,9 +128,30 @@ def run_one(name:str,path:Path,folder:Path,args):
     if not isinstance(result,dict) or 'results' not in result:
         raise RuntimeError('lm-eval returned no result metrics')
     mapped={task_name:result['results'].get(task_name,{}) for task_name in TASKS}
+    if MMLU in args.tasks:
+        samples = result.get('samples', {}).get(MMLU, [])
+        if len(samples) != len(sample_indices[MMLU]) or len({s['doc_id'] for s in samples}) != len(samples) or not samples:
+            raise RuntimeError('Missing or duplicate MMLU samples')
+        correct = extracted = 0
+        for sample in samples:
+            prediction = mmlu_letter(sample['resps'][0][0])
+            target = str(sample['target']).strip().upper()
+            if target not in ('A','B','C','D'):
+                raise RuntimeError(f'Unexpected MMLU target: {target}')
+            sample['letter_prediction'] = prediction
+            sample['letter_correct'] = int(prediction == target)
+            extracted += int(prediction is not None)
+            correct += sample['letter_correct']
+        mapped[MMLU]['letter_scores'] = {
+            'mmlu_generative': 100*correct/len(samples),
+            'mmlu_college_computer_science_generative_n': len(samples),
+            'mmlu_extracted': extracted, 'mmlu_unextractable': len(samples)-extracted,
+            'mmlu_correct': correct}
+
     # Validate metric selection BEFORE marking the model as complete.
-    selected=extract(mapped)
-    for primary in PRIMARY:
+    selected=extract(mapped) if args.tasks != [MMLU] else {}
+    if MMLU in args.tasks: selected.update(mapped[MMLU]['letter_scores'])
+    for primary in [TASK_PRIMARY[t] for t in args.tasks]:
         if selected[primary] is None:raise RuntimeError(f'Missing benchmark metric {primary}; saved nothing for this model')
     (out/'samples.json').write_text(
         json.dumps(result.get('samples',{}),indent=2,ensure_ascii=False,default=str)+'\n',
@@ -122,13 +167,13 @@ def run_one(name:str,path:Path,folder:Path,args):
     }
     (out/'performance.json').write_text(json.dumps(performance,indent=2)+'\n',encoding='utf-8')
     (out/'protocol.json').write_text(json.dumps({
-        'tasks':list(TASKS),'limit_per_task':args.limit,'max_new_tokens':args.max_new_tokens,
+        'tasks':args.tasks,'mmlu_protocol':'letter-v1','limit_per_task':args.limit,'max_new_tokens':args.max_new_tokens,
         'context_size':args.context,'fewshot':0,'temperature':0,'model':str(path.resolve()),
         'threads':args.threads,'gpu_layers':args.gpu_layers,
         'prompt_format':args.prompt_format,'benchmark_metrics':{
             'gsm8k':['strict-match','flexible-extract'],
             'ifeval':['prompt_level_strict_acc'],
-            'mmlu_college_computer_science_generative':['get_response']
+            'mmlu_college_computer_science_generative':['get_response','letter-v1']
         },
     },indent=2)+'\n',encoding='utf-8')
     print('Completed:',name,selected,flush=True)
@@ -152,7 +197,11 @@ def main():
     p.add_argument('--server',type=str)
     p.add_argument('--rerun',action='store_true')
     p.add_argument('--report-only',action='store_true')
+    p.add_argument('--tasks', nargs='+', choices=['mmlu', MMLU, 'gsm8k', 'ifeval'], help='Select benchmarks; default all')
     a=p.parse_args()
+    a.tasks=list(dict.fromkeys(MMLU if t=='mmlu' else t for t in (a.tasks or TASKS)))
+    if a.tasks != [MMLU] and set(a.tasks) != set(TASKS):
+        p.error('This patch supports MMLU-only or all tasks; other subsets are not yet supported')
     root=a.root.expanduser().resolve()
     models=inventory(root)
     if a.list_models:
@@ -176,7 +225,7 @@ def main():
         if (out/name/'metrics.json').is_file() and not a.rerun:
             protocol_file=out/name/'protocol.json'
             prior=json.loads(protocol_file.read_text()) if protocol_file.is_file() else {}
-            expected={'prompt_format':a.prompt_format,'limit_per_task':a.limit,
+            expected={'tasks':a.tasks,'mmlu_protocol':'letter-v1','prompt_format':a.prompt_format,'limit_per_task':a.limit,
                       'max_new_tokens':a.max_new_tokens,'fewshot':0,
                       'context_size':a.context}
             differences={k:(prior.get(k),v) for k,v in expected.items() if prior.get(k)!=v}
