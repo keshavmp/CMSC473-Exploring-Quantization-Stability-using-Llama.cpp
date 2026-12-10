@@ -11,6 +11,5 @@ numpy==2.3.5
 langdetect
 immutabledict
 pytest
-matplotlib
 pandas
 scipy

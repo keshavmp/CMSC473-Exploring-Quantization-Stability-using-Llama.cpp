@@ -2,8 +2,8 @@ import pandas as pd
 import pytest
 
 from src.config import Config
-from src.imatrix_comparison import configurations, quantize_command
-from src.imatrix_sweep import make_plan, update_summary
+from src.importance_matrix.imatrix_comparison import configurations, quantize_command
+from src.importance_matrix.imatrix_sweep import make_plan, update_summary
 from src.quantize import PURE_QUANT_TYPES
 
 

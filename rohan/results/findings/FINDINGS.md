@@ -3,7 +3,7 @@
 *Status, Nov 5 2026: all three sweeps are complete (Qwen2.5-1.5B, Gemma-3-1B,
 and the Llama-3.2-1B rerun), 21 runs in total. Every table and figure here
 regenerates from the saved results with
-`python -m rohan.report_families && python -m rohan.analyze_findings`.*
+`python -m src.weight_quantization.report_families && python -m src.weight_quantization.analyze_family_results`.*
 
 ## Summary
 

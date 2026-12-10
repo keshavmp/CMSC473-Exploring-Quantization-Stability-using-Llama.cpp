@@ -1,5 +1,5 @@
 from src.config import Config
-from src.imatrix_comparison import configurations, quantize_command
+from src.importance_matrix.imatrix_comparison import configurations, quantize_command
 
 
 def test_comparison_changes_only_calibration_at_matched_mixed_precision(tmp_path):

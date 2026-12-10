@@ -31,6 +31,6 @@ class MetricsTests(unittest.TestCase):
    saved=pd.read_csv(out/'accuracy_retention.csv')
    self.assertEqual(float(saved.loc[1,'gsm8k_strict_drop_pp']),10)
    self.assertAlmostEqual(float(saved.loc[1,'compression_ratio']),2200/770)
-   self.assertTrue((out/'benchmark_accuracy.png').exists())
+   self.assertFalse((out/'benchmark_accuracy.png').exists())
 
 if __name__=='__main__':unittest.main()

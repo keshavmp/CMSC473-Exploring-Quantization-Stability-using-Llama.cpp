@@ -57,9 +57,9 @@ python -m pytest rohan/tests -q
 ## Prepare models and data (before an overnight run)
 
 ```bash
-python -m rohan.run_family_sweep --family qwen gemma llama --prepare   # download sources, datasets, KL texts and references
-python -m rohan.quantize_family --family qwen gemma llama              # 18 pure GGUFs
-python -m rohan.run_family_sweep --family qwen gemma llama --limit 3   # smoke test
+python -m src.weight_quantization.run_family_sweep --family qwen gemma llama --prepare   # download sources, datasets, KL texts and references
+python -m src.weight_quantization.quantize_family --family qwen gemma llama              # 18 pure GGUFs
+python -m src.weight_quantization.run_family_sweep --family qwen gemma llama --limit 3   # smoke test
 ```
 
 Smoke-test runs go to separate `*-limit3` folders and never mix with full results.
@@ -72,41 +72,28 @@ still turn off.
 
 ```bash
 # Night 1: Qwen, then Gemma (~9–11 h)
-nohup caffeinate -i python -m rohan.run_family_sweep --family qwen gemma --resume \
+nohup caffeinate -i python -m src.weight_quantization.run_family_sweep --family qwen gemma --resume \
   > rohan/results/overnight-1.log 2>&1 &
 
 # Night 2: any unfinished Gemma runs, then Llama (~4–5 h)
-nohup caffeinate -i python -m rohan.run_family_sweep --family gemma llama --resume \
+nohup caffeinate -i python -m src.weight_quantization.run_family_sweep --family gemma llama --resume \
   > rohan/results/overnight-2.log 2>&1 &
 ```
 
 - **Progress:** `tail -f rohan/results/overnight-1.log`.
-- **Stop:** `pkill -f rohan.run_family_sweep`.
+- **Stop:** `pkill -f src.weight_quantization.run_family_sweep`.
 - **Resume:** `--resume` skips every run that already has `metrics.json` and
   `kl.json`, so an interrupted run is simply redone next time.
 
 ## Reports
 
 ```bash
-python -m rohan.report_families
+python -m src.weight_quantization.report_families
 ```
 
-- **Per family:** writes `summary.csv`, `summary.png`, `kl_summary.png`,
-  `size_quality.png` and `stability.csv` into each family's results folder.
-- **Across families:** writes `results/family_comparison.csv` and
-  `results/family_comparison.png`, one panel per task plus mean KL. The
-  original GPU Llama sweep appears as a gray dashed reference line. Its sample
-  sizes and hardware differ, so compare its trend rather than exact numbers.
+- Per family, writes `summary.csv` and `stability.csv` in the existing results folder.
+- Across families, writes `results/family_comparison.csv`.
 
-For the full write-up (figures, re-scored GSM8K, tensor-type check, comparison
-with `results/Pure_Sweep/` and `results/task21_kv_workloads/`):
-
-```bash
-python -m rohan.analyze_findings   # writes rohan/results/findings/
-```
-
-To add a family (e.g. Mistral), add an entry to `FAMILIES` in
-`run_family_sweep.py` with its Hugging Face repo and source filename.
 
 # Context length × weight quantization (Llama-3.2-1B)
 
@@ -142,10 +129,10 @@ All values come from llama-server's per-request `timings`, and from
 psutil memory sampling every 0.1 s.
 
 ```bash
-python -m rohan.run_long_context --prepare                 # tokenizer, essays, GSM8K, KL text
-python -m rohan.run_long_context --part pilot              # small timing and sanity run
-python -m rohan.run_long_context --part night1 --list      # runs and done/todo status
-nohup caffeinate -i python -m rohan.run_long_context --part night1 --resume \
+python -m src.weight_quantization.run_long_context --prepare                 # tokenizer, essays, GSM8K, KL text
+python -m src.weight_quantization.run_long_context --part pilot              # small timing and sanity run
+python -m src.weight_quantization.run_long_context --part night1 --list      # runs and done/todo status
+nohup caffeinate -i python -m src.weight_quantization.run_long_context --part night1 --resume \
   > rohan/results/long-context-night1.log 2>&1 &
 ```
 
@@ -162,8 +149,7 @@ Estimates come from the pilot. Seconds per question:
 | `night4` | E1, E2b at 4K, E2b at 16K for Q2 and mixed Q2_K | ~6.5–7 h |
 | `night5` | E2b at 16K for BF16 and Q4, then E4 | ~7 h |
 
-After each night, `python -m rohan.analyze_long_context` refreshes the tables
-and figures in `results/Llama_Long_Context/findings/`. The write-up for all
+After each night, `python -m src.weight_quantization.analyze_long_context` refreshes the tables in `results/Llama_Long_Context/findings/`. The write-up for all
 five nights is `LONG_CONTEXT_FINDINGS.md` in the same folder.
 
 Runs are ordered by length, so an interrupted night leaves the short lengths

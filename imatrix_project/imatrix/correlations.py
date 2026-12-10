@@ -16,9 +16,6 @@ from pathlib import Path
 import re
 import sys
 
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
@@ -69,31 +66,8 @@ def correlations(frame, features, outcomes, grouping, label):
     return pd.DataFrame(rows)
 
 
-def scatter(df, x, y, title, destination):
-    subset = df[[x, y]].apply(pd.to_numeric,errors='coerce').replace([np.inf,-np.inf],np.nan).dropna()
-    if subset.empty:
-        return
-    fig, ax = plt.subplots(figsize=(7,5))
-    ax.scatter(subset[x], subset[y], s=30, alpha=.7)
-    ax.set(xlabel=x.replace('_',' '), ylabel=y.replace('_',' '), title=title)
-    ax.grid(alpha=.2)
-    fig.tight_layout(); fig.savefig(destination,dpi=180); plt.close(fig)
 
 
-def heatmap(corr, path, title):
-    if corr.empty:
-        return
-    grid = corr.pivot_table(index='feature',columns='outcome',values='spearman_rho',aggfunc='first')
-    if grid.empty:
-        return
-    fig, ax = plt.subplots(figsize=(max(7, len(grid.columns)*1.6),max(4,len(grid)*.65)))
-    im = ax.imshow(grid.to_numpy(float), cmap='coolwarm', vmin=-1, vmax=1, aspect='auto')
-    ax.set_xticks(range(len(grid.columns)),grid.columns,rotation=30,ha='right')
-    ax.set_yticks(range(len(grid.index)),grid.index)
-    for (i,j), value in np.ndenumerate(grid.to_numpy(float)):
-        ax.text(j,i, f'{value:.2f}' if np.isfinite(value) else 'NA', ha='center',va='center',fontsize=8)
-    ax.set_title(title); fig.colorbar(im,ax=ax,label='Spearman rank correlation')
-    fig.tight_layout(); fig.savefig(path,dpi=180); plt.close(fig)
 
 
 def main(argv=None):
@@ -149,14 +123,6 @@ def main(argv=None):
             analysis=correlations(merged,feat_cols,['weighted_error'],['domain']+strata,'tensor_error')
             rows.append(analysis)
             notes.append(f'## Weighted error\nMatched {len(merged)} domain/tensor/model rows. Comparisons are stratified by quantized model and precision. These errors are local diagonal approximations, not benchmark accuracy.')
-            # Choose a deterministic single stratum to illustrate without aggregating across model types.
-            subset=merged.sort_values(['domain']+strata)
-            selected=subset.iloc[0]
-            selection=np.ones(len(subset),dtype=bool)
-            for k in ['domain']+strata:
-                selection &= subset[k].eq(selected[k]).to_numpy()
-            scatter(subset.loc[selection], 'mean_energy','weighted_error',
-                    'Activation energy vs local quantization error',args.output/'tensor_energy_vs_weighted_error.png')
     else:
         notes.append('## Weighted error\nNot available. Supply `--weighted-errors` from actual BF16/quantized weights. No values were fabricated.')
 
@@ -174,7 +140,6 @@ def main(argv=None):
         if len(matched)>=3:
             rows.append(correlations(matched.assign(scope='all_layers'), feat_cols, outcomes,
                                      ['scope'], 'p1_layer_sensitivity'))
-            scatter(matched,'mean_energy','sensitivity','Imatrix energy vs measured P1 layer sensitivity',args.output/'p1_energy_vs_sensitivity.png')
         notes.append(f'## P1 layer sensitivity\nMatched {len(matched)} measured P1 layers. Layer scores average tensor features within domains and weight each domain equally. Correlation is descriptive and depends on the P1 perturbation protocol.')
     else:
         notes.append('## P1 layer sensitivity\nNot yet available. Run controlled single-layer ablations; correlations will be computed when their CSV is supplied.')
@@ -185,10 +150,6 @@ def main(argv=None):
         results=pd.DataFrame(columns=['analysis','feature','outcome','n','pearson_r','spearman_rho'])
     results.to_csv(args.output/'feature_outcome_correlations.csv',index=False)
     if not results.empty:
-        for kind,group in results.groupby('analysis'):
-            # Heatmap only for P1 full-layer summary, otherwise strata require separate comparisons.
-            if kind=='p1_layer_sensitivity':
-                heatmap(group,args.output/'p1_correlation_heatmap.png','Imatrix features vs measured layer sensitivity')
         significant=results[np.isfinite(results['spearman_rho'])].copy()
         for row in significant.reindex(significant.spearman_rho.abs().sort_values(ascending=False).index).head(8).itertuples():
             notes.append(f'- {row.analysis}: {row.feature} vs {row.outcome}: Spearman rho={row.spearman_rho:.3f} (n={row.n})')

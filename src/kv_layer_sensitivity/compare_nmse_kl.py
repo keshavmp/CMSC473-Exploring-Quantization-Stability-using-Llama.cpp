@@ -38,7 +38,6 @@ from pathlib import Path
 
 import pandas as pd
 import numpy as np
-import matplotlib.pyplot as plt
 from scipy.stats import spearmanr
 
 
@@ -448,327 +447,18 @@ def calculate_correlations(df):
 # 4. RAW NMSE VS KL SCATTER PLOTS
 # ============================================================
 
-def plot_scatter(df, correlations):
-    """Compare raw NMSE and KL values for each group."""
-
-    # Create a 3 x 4 grid containing all 12 comparison groups.
-    #
-    # Rows represent workloads.
-    # Columns represent tensor/precision combinations.
-    fig, axes = plt.subplots(3, 4, figsize=(19, 13))
-
-    # Construct the four tensor/precision combinations:
-    #
-    # K Q4_0, K Q8_0, V Q4_0, V Q8_0.
-    combinations = [
-        (tensor, precision)
-        for tensor in TENSORS
-        for precision in PRECISIONS
-    ]
-
-    # Generate one scatter plot for every combination
-    # of workload, tensor, and quantization precision.
-    for row, task in enumerate(TASKS):
-        for col, (tensor, precision) in enumerate(combinations):
-
-            # Select the subplot corresponding to this group.
-            ax = axes[row, col]
-
-            # Retrieve the 16 matched layer observations
-            # for the current experimental group.
-            group = df[
-                (df["task"] == task)
-                & (df["tensor"] == tensor)
-                & (df["quantization"] == precision)
-            ]
-
-            # Retrieve the previously calculated Spearman
-            # correlation for this comparison group.
-            #
-            # The correlation is displayed in the subplot
-            # title to supplement the visual comparison.
-            rho = correlations[
-                (correlations["task"] == task)
-                & (correlations["tensor"] == tensor)
-                & (correlations["quantization"] == precision)
-            ]["spearman_correlation"].iloc[0]
-
-            # Each scatter point represents one transformer layer.
-            #
-            # Horizontal position:
-            #     Local reconstruction NMSE (%).
-            #
-            # Vertical position:
-            #     Downstream mean KL divergence (nats).
-            #
-            # An increasing pattern would suggest that
-            # greater local reconstruction error is associated
-            # with greater downstream output divergence.
-            ax.scatter(
-                group["mean_nmse_percent"],
-                group["mean_kl"],
-                s=45,
-                alpha=0.8,
-            )
-
-            # Annotate every point with its transformer layer
-            # number to identify unusually sensitive layers
-            # and disagreements between NMSE and KL.
-            for _, point in group.iterrows():
-                ax.annotate(
-                    str(int(point["layer"])),
-                    (
-                        point["mean_nmse_percent"],
-                        point["mean_kl"],
-                    ),
-                    xytext=(4, 4),
-                    textcoords="offset points",
-                    fontsize=8,
-                )
-
-            # Display the workload, cache configuration,
-            # and Spearman correlation in the subplot title.
-            ax.set_title(
-                f"{task}\n"
-                f"{tensor.upper()} {precision.upper()} | "
-                f"rho = {rho:.2f}",
-                fontsize=10,
-            )
-
-            # Preserve the original units of both metrics.
-            #
-            # Axis limits are determined independently for
-            # each subplot, so visual distances should not
-            # be compared directly across different panels.
-            ax.set_xlabel("NMSE (%)")
-            ax.set_ylabel("Mean KL (nats)")
-            ax.grid(alpha=0.25)
-
-    # Add an overall title describing the cross-phase comparison.
-    fig.suptitle(
-        "Reconstruction Error vs. Output Divergence",
-        fontsize=16,
-    )
-
-    # Save the complete grid as a single visualization.
-    fig.tight_layout()
-    fig.savefig(
-        OUTPUT_DIR / "nmse_kl_scatter.png",
-        dpi=200,
-        bbox_inches="tight",
-    )
-
-    # Release figure resources.
-    plt.close(fig)
 
 
 # ============================================================
 # 5. NORMALIZED NMSE AND KL LAYER PROFILES
 # ============================================================
 
-def plot_layer_profiles(df):
-    """Compare normalized sensitivity across transformer layers."""
-
-    # Use the same 3 x 4 subplot arrangement as the
-    # raw NMSE versus KL scatter plots.
-    fig, axes = plt.subplots(3, 4, figsize=(19, 13))
-
-    combinations = [
-        (tensor, precision)
-        for tensor in TENSORS
-        for precision in PRECISIONS
-    ]
-
-    for row, task in enumerate(TASKS):
-        for col, (tensor, precision) in enumerate(combinations):
-
-            ax = axes[row, col]
-
-            # Retrieve the matched layer observations and
-            # sort them into transformer depth order.
-            group = df[
-                (df["task"] == task)
-                & (df["tensor"] == tensor)
-                & (df["quantization"] == precision)
-            ].sort_values("layer")
-
-            # Plot the normalized local reconstruction
-            # sensitivity profile.
-            #
-            # Each point represents the percentage deviation
-            # of a layer's NMSE from its corresponding
-            # workload/tensor/precision group mean.
-            ax.plot(
-                group["layer"],
-                group["normalized_nmse_percent"],
-                marker="o",
-                label="NMSE",
-            )
-
-            # Overlay the normalized downstream KL profile.
-            #
-            # Both metrics are now expressed as relative
-            # deviations from their own group means.
-            #
-            # This allows their sensitivity patterns to be
-            # compared on the same vertical axis without
-            # directly comparing NMSE percentages to KL nats.
-            #
-            # Similar peaks and troughs indicate agreement
-            # in relative layer sensitivity.
-            #
-            # Different peaks and troughs indicate that local
-            # reconstruction sensitivity and downstream
-            # output sensitivity may identify different layers.
-            ax.plot(
-                group["layer"],
-                group["normalized_kl_percent"],
-                marker="s",
-                label="KL",
-            )
-
-            # Zero represents the corresponding group mean
-            # for each metric, not zero reconstruction error
-            # or zero output divergence.
-            ax.axhline(0, color="gray", linestyle="--", alpha=0.5)
-
-            ax.set_title(
-                f"{task}\n{tensor.upper()} {precision.upper()}",
-                fontsize=10,
-            )
-
-            # Display transformer layer number horizontally
-            # and relative sensitivity vertically.
-            #
-            # Show every second layer as an axis tick to
-            # reduce clutter while retaining all 16 data points.
-            ax.set_xlabel("Transformer layer")
-            ax.set_ylabel("Deviation from group mean (%)")
-            ax.set_xticks(range(0, 16, 2))
-            ax.grid(alpha=0.25)
-            ax.legend(fontsize=8)
-
-    fig.suptitle(
-        "Normalized NMSE vs. KL Layer Sensitivity",
-        fontsize=16,
-    )
-
-    # Save the combined layer profile comparison figure.
-    fig.tight_layout()
-    fig.savefig(
-        OUTPUT_DIR / "nmse_kl_layer_profiles.png",
-        dpi=200,
-        bbox_inches="tight",
-    )
-
-    plt.close(fig)
 
 
 # ============================================================
 # 6. NMSE VS KL SPEARMAN CORRELATION HEATMAP
 # ============================================================
 
-def plot_correlation_heatmap(correlations):
-    """Visualize Spearman correlations across all 12 groups."""
-
-    # Define the column order explicitly so that it matches
-    # the other cross-phase comparison visualizations.
-    columns = [
-        ("k", "q4_0"),
-        ("k", "q8_0"),
-        ("v", "q4_0"),
-        ("v", "q8_0"),
-    ]
-
-    # Initialize a 3 x 4 matrix.
-    #
-    # Rows represent the three workloads.
-    # Columns represent the four tensor/precision combinations.
-    #
-    # Each cell will contain the Spearman correlation between
-    # the NMSE and KL layer sensitivity profiles.
-    #
-    # Initialize with NaN to represent unassigned values.
-    matrix = np.full((len(TASKS), len(columns)), np.nan)
-
-    # Populate the matrix using the previously calculated
-    # correlation results.
-    for i, task in enumerate(TASKS):
-        for j, (tensor, precision) in enumerate(columns):
-
-            # Retrieve the correlation corresponding to
-            # the current workload and cache configuration.
-            value = correlations[
-                (correlations["task"] == task)
-                & (correlations["tensor"] == tensor)
-                & (correlations["quantization"] == precision)
-            ]["spearman_correlation"].iloc[0]
-
-            matrix[i, j] = value
-
-    fig, ax = plt.subplots(figsize=(9, 5))
-
-    # Use a diverging color palette with fixed limits
-    # covering the complete Spearman correlation range.
-    #
-    # Red indicates positive rank agreement.
-    # Blue indicates negative rank agreement.
-    # Neutral colors indicate correlations near zero.
-    #
-    # Fixed limits ensure that all cells are interpreted
-    # using the same correlation scale.
-    image = ax.imshow(
-        matrix,
-        cmap="RdBu_r",
-        vmin=-1,
-        vmax=1,
-        aspect="auto",
-    )
-
-    # Label the horizontal axis with cache configurations.
-    ax.set_xticks(range(len(columns)))
-    ax.set_xticklabels([
-        f"{tensor.upper()} {precision.upper()}"
-        for tensor, precision in columns
-    ])
-
-    # Label the vertical axis with workload identifiers.
-    ax.set_yticks(range(len(TASKS)))
-    ax.set_yticklabels(TASKS)
-
-    # Annotate each heatmap cell with its correlation value.
-    #
-    # Undefined correlations are displayed as "N/A".
-    # Strongly colored cells use white text for readability.
-    for i in range(len(TASKS)):
-        for j in range(len(columns)):
-
-            value = matrix[i, j]
-
-            ax.text(
-                j,
-                i,
-                f"{value:.2f}" if np.isfinite(value) else "N/A",
-                ha="center",
-                va="center",
-                color="white" if abs(value) > 0.6 else "black",
-                fontsize=12,
-            )
-
-    # Add a colorbar identifying the correlation scale.
-    fig.colorbar(image, ax=ax, label="Spearman correlation")
-
-    ax.set_title("NMSE vs. KL Rank Correlation")
-
-    # Save the correlation summary visualization.
-    fig.tight_layout()
-    fig.savefig(
-        OUTPUT_DIR / "nmse_kl_correlation_heatmap.png",
-        dpi=200,
-        bbox_inches="tight",
-    )
-
-    plt.close(fig)
 
 
 # ============================================================
@@ -786,9 +476,6 @@ def main():
         nmse_kl_correlations.csv
 
     Visualizations:
-        nmse_kl_scatter.png
-        nmse_kl_layer_profiles.png
-        nmse_kl_correlation_heatmap.png
     """
 
     # Create the cross-phase comparison output directory.
@@ -836,9 +523,6 @@ def main():
     #
     # Correlation heatmap:
     #     Summarize rank agreement across all comparison groups.
-    plot_scatter(df, correlations)
-    plot_layer_profiles(df)
-    plot_correlation_heatmap(correlations)
 
     # Report the number of matched layer observations
     # and statistical comparison groups.

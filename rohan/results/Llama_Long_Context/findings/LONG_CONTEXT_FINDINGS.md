@@ -2,7 +2,7 @@
 
 **Status: complete.** All 69 planned runs finished over five nights, with no failures, using about 36 hours of CPU time.
 
-Regenerate every table and figure here with `python -m rohan.analyze_long_context`.
+Regenerate every table and figure here with `python -m src.weight_quantization.analyze_long_context`.
 
 ## Summary
 

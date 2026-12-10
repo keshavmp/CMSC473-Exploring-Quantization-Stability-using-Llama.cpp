@@ -90,10 +90,10 @@ These CSVs are small enough for regular Git; model weights, generated answers,
 and multi-gigabyte raw sweep outputs are unnecessary to read or join them.
 `manifest.json` records table row counts and SHA256 hashes.
 
-To re-export from the original local sweeps without redrawing plots:
+To re-export from the original local sweeps:
 
 ```powershell
-python -m src.compare_imatrix_recovery --tables-only
+python -m src.analysis.compare_imatrix_recovery
 ```
 
 Reading these published CSVs requires only pandas. Re-exporting additionally

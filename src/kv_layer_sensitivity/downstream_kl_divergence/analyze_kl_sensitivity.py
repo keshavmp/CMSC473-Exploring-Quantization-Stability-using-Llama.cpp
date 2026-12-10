@@ -22,7 +22,6 @@ from itertools import combinations
 
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
 
 
 # ============================================================
@@ -653,212 +652,12 @@ def analyze_tensor_magnitude(df, phase):
 # 7. WORKLOAD CORRELATION HEATMAPS
 # ============================================================
 
-def plot_workload_correlations(df, phase, output_dir):
-    """
-    Generate one workload correlation heatmap for each
-    tensor and quantization precision combination.
-
-    Each cell represents the Spearman correlation between
-    the layer sensitivity profiles of two workloads.
-    """
-
-    tasks = PHASES[phase]
-    labels = list(tasks.values())
-
-    for tensor in TENSORS:
-        for quant in QUANT_TYPES:
-
-            # Construct a matrix with 16 rows (layers)
-            # and three columns (workloads).
-            #
-            # Each column contains the normalized sensitivity
-            # profile for one workload.
-            profiles = pd.DataFrame({
-                label: get_layer_values(
-                    df, tensor, quant, task
-                )
-                for task, label in tasks.items()
-            })
-
-            # Rank each workload column independently and
-            # calculate Pearson correlation between the ranks.
-            #
-            # The resulting 3 x 3 matrix contains pairwise
-            # Spearman correlations between workloads.
-            matrix = profiles.rank().corr()
-
-            fig, ax = plt.subplots(figsize=(6, 5))
-
-            # Use a fixed correlation scale from -1 to +1
-            # so that colors remain comparable across heatmaps.
-            im = ax.imshow(
-                matrix,
-                cmap="RdBu_r",
-                vmin=-1,
-                vmax=1,
-            )
-
-            # Label both axes using the human-readable
-            # workload names.
-            ax.set_xticks(range(len(labels)))
-            ax.set_xticklabels(labels)
-
-            ax.set_yticks(range(len(labels)))
-            ax.set_yticklabels(labels)
-
-            # Annotate each cell with its correlation value.
-            for i in range(len(labels)):
-                for j in range(len(labels)):
-
-                    value = matrix.iloc[i, j]
-
-                    # Use white text for strongly colored cells
-                    # and black text for lighter cells.
-                    ax.text(
-                        j,
-                        i,
-                        f"{value:.3f}",
-                        ha="center",
-                        va="center",
-                        color=(
-                            "white"
-                            if abs(value) > 0.6
-                            else "black"
-                        ),
-                    )
-
-            ax.set_title(
-                f"{phase.upper()} — "
-                f"{tensor.upper()} {quant.upper()}\n"
-                "Cross-Workload KL Rank Correlation"
-            )
-
-            # Add a colorbar describing the correlation scale.
-            fig.colorbar(
-                im,
-                ax=ax,
-                label="Spearman Correlation",
-            )
-
-            fig.tight_layout()
-
-            # Save a separate figure for each tensor/precision
-            # combination, producing four heatmaps per phase.
-            output_path = (
-                output_dir
-                / f"{tensor}_{quant}_correlation.png"
-            )
-
-            fig.savefig(
-                output_path,
-                dpi=300,
-                bbox_inches="tight",
-            )
-
-            # Release figure resources before creating
-            # the next heatmap.
-            plt.close(fig)
 
 
 # ============================================================
 # 8. LAYER DEPTH VISUALIZATION
 # ============================================================
 
-def plot_layer_depth(results, phase, output_dir):
-    """
-    Visualize aggregate normalized KL sensitivity for early,
-    middle, and late transformer layers.
-
-    A positive bar indicates above-average sensitivity,
-    while a negative bar indicates below-average sensitivity.
-    """
-
-    # Plot only aggregate workload profiles rather than
-    # individual workload-specific depth comparisons.
-    subset = results[
-        results["workload"] == "all_workloads"
-    ]
-
-    # Construct the four tensor/precision combinations:
-    # K Q4_0, K Q8_0, V Q4_0, and V Q8_0.
-    combinations_list = [
-        (tensor, quant)
-        for tensor in TENSORS
-        for quant in QUANT_TYPES
-    ]
-
-    labels = [
-        f"{tensor.upper()} {quant.upper()}"
-        for tensor, quant in combinations_list
-    ]
-
-    # Assign one horizontal position to each configuration.
-    # Three offset bars will be drawn around each position.
-    x = np.arange(len(labels))
-    width = 0.25
-
-    fig, ax = plt.subplots(figsize=(10, 6))
-
-    # Create one set of bars for each depth group.
-    for i, depth_group in enumerate(DEPTH_GROUPS):
-
-        values = []
-
-        # Retrieve the aggregate normalized sensitivity
-        # for the current depth group under each configuration.
-        for tensor, quant in combinations_list:
-
-            value = subset[
-                (subset["tensor"] == tensor)
-                & (subset["quantization"] == quant)
-                & (subset["depth_group"] == depth_group)
-            ]["normalized_kl_percent"].iloc[0]
-
-            values.append(value)
-
-        # Offset the early, middle, and late bars so they
-        # appear side by side within each configuration.
-        #
-        # Early:  x - width
-        # Middle: x
-        # Late:   x + width
-        ax.bar(
-            x + (i - 1) * width,
-            values,
-            width,
-            label=depth_group,
-        )
-
-    # Zero represents the mean sensitivity of the
-    # normalization group, not zero raw KL divergence.
-    ax.axhline(
-        0,
-        color="gray",
-        linestyle="--",
-    )
-
-    ax.set_xticks(x)
-    ax.set_xticklabels(labels)
-
-    ax.set_ylabel("Deviation from group mean (%)")
-
-    ax.set_title(
-        f"{phase.upper()} — KL Sensitivity by Layer Depth"
-    )
-
-    ax.legend()
-    ax.grid(axis="y", alpha=0.25)
-
-    fig.tight_layout()
-
-    # Save one grouped depth comparison chart per phase.
-    fig.savefig(
-        output_dir / "layer_depth_comparison.png",
-        dpi=300,
-        bbox_inches="tight",
-    )
-
-    plt.close(fig)
 
 
 # ============================================================
@@ -965,17 +764,9 @@ def main():
 
         # Generate four cross-workload correlation heatmaps
         # for the current experimental phase.
-        plot_workload_correlations(
-            df, phase, output_dir
-        )
 
         # Generate the grouped early/middle/late layer
         # sensitivity comparison using the computed results.
-        plot_layer_depth(
-            analyses["layer_depth_comparison"],
-            phase,
-            output_dir,
-        )
 
     print("\nKL statistical analysis complete.")
 

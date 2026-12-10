@@ -8,9 +8,6 @@ import re
 import subprocess
 from pathlib import Path
 
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
@@ -29,9 +26,9 @@ def load_domain(path: Path, domain: str) -> pd.DataFrame:
     try:
         from gguf import GGUFReader
     except ImportError as exc:
-        raise SystemExit('Install dependencies: python -m pip install gguf numpy pandas matplotlib') from exc
+        raise SystemExit('Install dependencies: python -m pip install gguf numpy pandas') from exc
     if not path.is_file():
-        raise FileNotFoundError(f'Missing {path}. Run src/imatrix.py first.')
+        raise FileNotFoundError(f'Missing {path}. Run src/importance_matrix/imatrix.py first.')
     reader = GGUFReader(str(path))
     tensors = {t.name: t for t in reader.tensors}
     rows = []
@@ -111,31 +108,6 @@ def analyze(indir: Path, out: Path):
     aggregate = aggregate.sort_values('score', ascending=False)
     aggregate['predicted_rank'] = range(1, len(aggregate)+1)
     aggregate.reset_index().to_csv(out / 'predicted_layer_ranking.csv', index=False)
-
-    fig, ax = plt.subplots(figsize=(12,5))
-    for d in DOMAINS:
-        ax.plot(scores.index, scores[d], marker='.', label=d)
-    ax.set(xlabel='Transformer layer', ylabel='Mean within-domain tensor percentile',
-           title='Imatrix heuristic score by layer (not measured sensitivity)')
-    ax.grid(alpha=.25); ax.legend(); fig.tight_layout(); fig.savefig(out/'layer_importance.png', dpi=180); plt.close(fig)
-
-    fig, ax = plt.subplots(figsize=(12,4))
-    img = ax.imshow(scores.T.to_numpy(), aspect='auto', cmap='viridis', vmin=0, vmax=1)
-    ax.set_yticks(range(3), DOMAINS)
-    ax.set_xticks(range(len(scores.index)), [str(x) for x in scores.index], rotation=90)
-    ax.set(xlabel='Transformer layer', title='Layer importance score by calibration domain')
-    fig.colorbar(img, ax=ax, label='Mean tensor percentile')
-    fig.tight_layout(); fig.savefig(out/'domain_heatmap.png', dpi=180); plt.close(fig)
-
-    fig, ax = plt.subplots(figsize=(5,4))
-    im = ax.imshow(corr, vmin=-1, vmax=1, cmap='coolwarm')
-    ax.set_xticks(range(3), DOMAINS); ax.set_yticks(range(3), DOMAINS)
-    for i in range(3):
-        for j in range(3):
-            v = corr.iloc[i,j]
-            ax.text(j,i,'NA' if not np.isfinite(v) else f'{v:.2f}',ha='center',va='center')
-    ax.set_title('Spearman rank correlation across layer scores')
-    fig.colorbar(im, ax=ax); fig.tight_layout(); fig.savefig(out/'domain_correlation.png', dpi=180); plt.close(fig)
 
     bullets = [f'- {d}: {len(f)} tensors with imatrix data' for d,f in zip(DOMAINS, frames)]
     top = ', '.join(str(int(x)) for x in aggregate.head(5).index)
@@ -221,11 +193,6 @@ def validate(out: Path, p1: Path):
     match.to_csv(out/'p1_p2_matched.csv',index=False)
     rho=match[['score','sensitivity']].corr(method='spearman').iloc[0,1]
     pearson=match[['score','sensitivity']].corr(method='pearson').iloc[0,1]
-    fig,ax=plt.subplots(figsize=(7,5)); ax.scatter(match.score,match.sensitivity)
-    for r in match.itertuples():
-        ax.annotate(str(r.layer),(r.score,r.sensitivity),fontsize=7)
-    ax.set(xlabel='P2 imatrix heuristic score',ylabel='P1 observed sensitivity (higher = more damage)',title='P2 prediction vs P1 measurement')
-    fig.tight_layout(); fig.savefig(out/'p1_validation.png',dpi=180);plt.close(fig)
     write_report(out/'P1_VALIDATION.md','P1 vs P2 validation',[
         f'Matched layers: {len(match)}. Spearman rho: **{rho:.3f}**. Pearson r: **{pearson:.3f}**.',
         'These are descriptive correlations, not causal proof. Ensure P1 measurements arise from controlled same-checkpoint, same-evaluation layer perturbations.'
@@ -266,19 +233,11 @@ def compare(out: Path, scores: Path):
                    ((df.size_mib<a.size_mib)|(df.mean_accuracy>a.mean_accuracy))).any()
         df.loc[i,'pareto']=not bool(dominated)
     df.to_csv(out/'quality_size_comparison.csv',index=False)
-    fig,ax=plt.subplots(figsize=(8,5))
-    for method,group in df.groupby('method'):
-        ax.scatter(group.size_mib,group.mean_accuracy,label=method)
-        for r in group.itertuples(): ax.annotate(str(r.model),(r.size_mib,r.mean_accuracy),fontsize=7)
-    frontier=df[df.pareto].sort_values('size_mib')
-    if len(frontier)>1: ax.plot(frontier.size_mib,frontier.mean_accuracy,linestyle='--',alpha=.7)
-    ax.set(xlabel='GGUF size (MiB)',ylabel='Mean benchmark accuracy (consistent scale)',title='Measured quality-size Pareto frontier')
-    ax.legend();ax.grid(alpha=.2);fig.tight_layout();fig.savefig(out/'pareto_frontier.png',dpi=180);plt.close(fig)
     write_report(out/'MODEL_COMPARISON.md','Mixed vs uniform quantization',[
         f'Measured models: {len(df)}; non-dominated on quality/size: {len(frontier)}.',
         'Only include benchmark scores produced with matched evaluation tasks, dataset versions, prompts and metric definitions. This comparison uses simple mean of the three scores; report per-task outcomes separately. KL, if supplied, is not incorporated in the frontier.'
     ])
-    print('Wrote quality-size comparison and Pareto chart')
+    print('Wrote quality-size comparison table')
 
 
 def main():

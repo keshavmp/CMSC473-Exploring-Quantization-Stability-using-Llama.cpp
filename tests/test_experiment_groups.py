@@ -64,7 +64,7 @@ def test_single_experiment_report_stays_in_its_folder(monkeypatch, tmp_path):
     assert table.loc["q4", "ifeval"] == 0.0
     stability = pd.read_csv(run.results_dir / "stability.csv")
     assert stability.loc[0, "correct_to_incorrect"] == 1
-    assert (run.results_dir / "summary.png").is_file()
+    assert not list(run.results_dir.glob("*.png"))
     assert not (tmp_path / "results" / "summary.csv").exists()
     assert not (tmp_path / "results" / "other" / "summary.csv").exists()
 

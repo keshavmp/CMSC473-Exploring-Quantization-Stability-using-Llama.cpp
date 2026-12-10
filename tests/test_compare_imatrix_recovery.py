@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.compare_imatrix_recovery import pool_local, recovery
+from src.analysis.compare_imatrix_recovery import pool_local, recovery
 
 
 def test_recovery_retains_worsening_and_marks_zero_control_undefined():

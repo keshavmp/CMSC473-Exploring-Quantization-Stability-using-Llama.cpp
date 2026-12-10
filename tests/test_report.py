@@ -1,6 +1,6 @@
 import json
 
-from src.report import build_table, find_result_files, save_csv, save_plot, score_for
+from src.report import build_table, find_result_files, save_csv, score_for
 
 
 def write_result(results_dir, name, tasks):
@@ -23,7 +23,7 @@ def test_score_for_prefers_the_primary_metric():
         "exact_match,flexible-extract": 0.31,
     }
 
-    assert score_for("gsm8k", task_results) == 0.28
+    assert score_for("gsm8k", task_results) == 0.31
 
 
 def test_score_for_falls_back_to_the_first_real_number():
@@ -60,15 +60,13 @@ def test_build_table_rows_are_runs_and_columns_are_tasks(tmp_path):
     assert table.loc["uniform-q4", "ifeval"] != table.loc["uniform-q4", "ifeval"]  # blank
 
 
-def test_save_csv_and_plot_create_files(tmp_path):
+def test_save_csv_creates_summary(tmp_path):
     write_result(tmp_path, "chat-q4", {"gsm8k": {"exact_match,strict-match": 0.28}})
     table = build_table(find_result_files(tmp_path))
 
     save_csv(table, tmp_path / "summary.csv")
-    save_plot(table, tmp_path / "summary.png")
 
     assert "chat-q4,28.0" in (tmp_path / "summary.csv").read_text(encoding="utf-8")
-    assert (tmp_path / "summary.png").stat().st_size > 0
 
 
 def test_nested_results_include_kl_without_scaling(tmp_path):
@@ -87,10 +85,6 @@ def test_nested_results_include_kl_without_scaling(tmp_path):
     assert table.loc["demo", "gsm8k"] == 50.0
     assert table.loc["demo", "kl_math_mean"] == 0.02
     assert table.loc["old", "kl_math_mean"] != table.loc["old", "kl_math_mean"]
-    from src.report import save_kl_plot
-    save_plot(table, tmp_path / "scores.png")
-    save_kl_plot(table, tmp_path / "kl.png")
-    assert (tmp_path / "kl.png").stat().st_size > 0
 
 
 def test_report_accepts_kv_cache_task_metrics(tmp_path):
@@ -101,8 +95,8 @@ def test_report_accepts_kv_cache_task_metrics(tmp_path):
     assert table.loc["kv", "arc_easy"] == 40.0
 
 
-def test_model_size_prefers_snapshot_and_plots_quality(tmp_path):
-    from src.report import model_size_mib, save_size_plot
+def test_model_size_prefers_snapshot(tmp_path):
+    from src.report import model_size_mib
     run = tmp_path / "results" / "demo"
     run.mkdir(parents=True)
     metrics = run / "metrics.json"
@@ -115,14 +109,11 @@ def test_model_size_prefers_snapshot_and_plots_quality(tmp_path):
     table = build_table([metrics])
     assert table.loc["demo", "size_mib"] == 2.0
     assert table.loc["demo", "gsm8k"] == 50.0
-    save_size_plot(table, tmp_path / "size.png")
-    save_plot(table, tmp_path / "scores.png")
-    assert (tmp_path / "size.png").stat().st_size > 0
 
 
 def test_stability_matches_prompts_and_ignores_alternate_filters(tmp_path):
     from src.report import build_stability_table
-    def sample(number, correct, filter_name="strict-match", prompt="same"):
+    def sample(number, correct, filter_name="flexible-extract", prompt="same"):
         return {"doc_hash": str(number), "prompt_hash": prompt, "target_hash": "target",
                 "filter": filter_name, "exact_match": correct}
     def result(name, samples):
@@ -134,7 +125,7 @@ def test_stability_matches_prompts_and_ignores_alternate_filters(tmp_path):
         return path
     baseline = result("BF16", [sample(1, 1), sample(2, 0), sample(3, 1), sample(4, 0)])
     run = result("q4", [sample(3, 1), sample(2, 1), sample(1, 0), sample(4, 1, prompt="different"),
-                        sample(1, 1, filter_name="flexible-extract"), sample(5, 0)])
+                        sample(1, 1, filter_name="strict-match"), sample(5, 0)])
     table = build_stability_table([run], baseline)
     assert table.iloc[0].to_dict() == {"run": "q4", "task": "gsm8k", "compared": 3,
                                      "correct_to_incorrect": 1, "incorrect_to_correct": 1,

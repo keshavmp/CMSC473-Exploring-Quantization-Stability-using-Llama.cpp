@@ -15,7 +15,6 @@ huggingface_hub
 langdetect
 immutabledict
 pytest
-matplotlib
 pandas
 psutil
 wonderwords

@@ -1,4 +1,4 @@
-"""Compare every run in results/ on one table, CSV, and bar chart.
+"""Compare every run in results/ on one table and CSV.
 
 Each results/<name>/metrics.json becomes one row; every task found in the files
 becomes one column, so new models and new tasks are picked up automatically.
@@ -13,10 +13,7 @@ import argparse
 import json
 from pathlib import Path
 
-import matplotlib
 
-matplotlib.use("Agg")  # save figures without a display
-import matplotlib.pyplot as plt
 import pandas as pd
 
 try:
@@ -30,6 +27,7 @@ PRIMARY_METRICS = {
     "gsm8k": "exact_match,flexible-extract",
     "ifeval": "prompt_level_strict_acc,none",
     "hellaswag": "acc,none",
+    "mmlu_college_computer_science": "acc,none",
 }
 
 
@@ -121,61 +119,10 @@ def save_csv(table: pd.DataFrame, path: Path) -> None:
     table.to_csv(path, na_rep="")
 
 
-def save_plot(table: pd.DataFrame, path: Path) -> None:
-    """One group of bars per task, one bar per run."""
-    scores = table[task_columns(table)]
-    ax = scores.plot(kind="bar", figsize=(max(10, len(table) * 1.5), 5), ylim=(0, 100))
-    ax.set_ylabel("score (%)")
-    ax.set_xlabel("")
-    ax.legend(title="task", bbox_to_anchor=(1.02, 1), loc="upper left")
-    plt.xticks(rotation=30, ha="right")
-    plt.tight_layout()
-    plt.savefig(path, dpi=150)
-    plt.close(ax.figure)
 
 
-def save_kl_plot(table: pd.DataFrame, path: Path) -> None:
-    """KL has its own axis: nats, lower is better."""
-    columns = [col for col in table if col.startswith("kl_") and col.endswith("_mean")]
-    if not columns:
-        return
-    ax = table[columns].plot(kind="bar", figsize=(10, 5))
-    ax.set_ylabel("KL (nats, lower is better)")
-    ax.set_xlabel("")
-    ax.legend(title="domain", labels=[col[3:-5] for col in columns])
-    plt.xticks(rotation=30, ha="right")
-    plt.tight_layout()
-    plt.savefig(path, dpi=150)
-    plt.close(ax.figure)
 
 
-def save_size_plot(table: pd.DataFrame, path: Path) -> None:
-    """One panel per task or KL domain, with model size on every x-axis."""
-    if "size_mib" not in table:
-        return
-    columns = task_columns(table) + [col for col in table if col.startswith("kl_") and col.endswith("_mean")]
-    if not columns:
-        return
-    fig, axes = plt.subplots(1, len(columns), figsize=(5 * len(columns), 4), squeeze=False)
-    colors = plt.get_cmap("tab10")
-    for ax, column in zip(axes[0], columns):
-        for index, (name, row) in enumerate(table.iterrows()):
-            if pd.notna(row["size_mib"]) and pd.notna(row[column]):
-                ax.scatter(row["size_mib"], row[column], color=colors(index % 10), label=name)
-        ax.set_title(column)
-        ax.set_xlabel("GGUF size (MiB)")
-        ax.set_ylabel("KL (nats, lower is better)" if column.startswith("kl_") else "score (%)")
-        ax.grid(alpha=0.2)
-    handles, labels = [], []
-    for ax in axes[0]:
-        for handle, label in zip(*ax.get_legend_handles_labels()):
-            if label not in labels:
-                handles.append(handle)
-                labels.append(label)
-    fig.legend(handles, labels, loc="center left", bbox_to_anchor=(1, 0.5))
-    fig.tight_layout()
-    fig.savefig(path, dpi=150, bbox_inches="tight")
-    plt.close(fig)
 
 
 def load_samples(path: Path | None) -> dict:
@@ -292,19 +239,7 @@ def main() -> None:
 
     output_dir.mkdir(parents=True, exist_ok=True)
     csv_file = output_dir / "summary.csv"
-    plot_file = output_dir / "summary.png"
     save_csv(table, csv_file)
-    save_plot(table, plot_file)
-
-    kl_plot = output_dir / "kl_summary.png"
-    if any(col.startswith("kl_") for col in table):
-        save_kl_plot(table, kl_plot)
-        print(f"Saved: {kl_plot}")
-
-    if "size_mib" in table:
-        size_plot = output_dir / "size_quality.png"
-        save_size_plot(table, size_plot)
-        print(f"Saved: {size_plot}")
 
     stability_file = output_dir / "stability.csv"
     stability.to_csv(stability_file, index=False)
@@ -314,7 +249,6 @@ def main() -> None:
         print(f"\nCorrectness changes versus each experiment's baseline:\n{stability.to_string(index=False)}\n")
     print(f"Saved: {stability_file}")
     print(f"Saved: {csv_file}")
-    print(f"Saved: {plot_file}")
 
 
 if __name__ == "__main__":

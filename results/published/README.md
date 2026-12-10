@@ -29,22 +29,22 @@ percentage points. `_retained_pct` is a ratio to the matching observed BF16 scor
 HellaSwag raw and answer-length-normalized scores are separate. Figures use the latter.
 KL columns use nats. Sizes are MiB of GGUF files, not VRAM measurements.
 
-`experiment_manifest.json` retains hashes, settings, counts, formulas and figure/table hashes,
+`experiment_manifest.json` retains hashes, settings, counts, formulas and table hashes,
 with machine-specific filesystem paths omitted. The existing benchmark JSONs in
 `results/Pure_Sweep/` retain more evaluation detail.
 
 Verify the bundle from the repository root without downloading any model:
 
 ```bash
-python src/published_results.py
+python -m src.analysis.published_results
 ```
 
 Export it again from the complete **local** analysis outputs:
 
 ```bash
-python src/published_results.py --export
+python -m src.analysis.published_results --export
 ```
 
-The published summaries verify the displayed ratios and preserve exact plotted values.
+The published summaries verify the displayed ratios and preserve exact calculated values.
 Recomputing measurements from weights/activations requires the excluded original inputs
 and the tools described in the root README. Hashes alone cannot reconstruct those inputs.

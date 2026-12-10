@@ -3,7 +3,7 @@ import pytest
 
 import pandas as pd
 
-from src.report_imatrix_recovery import holm, paired_effect, transfer_tables
+from src.analysis.report_imatrix_recovery import holm, paired_effect, transfer_tables
 
 
 def test_paired_effect_counts_disagreements_without_assuming_independent_models():

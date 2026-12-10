@@ -43,7 +43,6 @@ from itertools import combinations
 
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
 
 
 # ============================================================
@@ -601,145 +600,6 @@ def analyze_layer_depth(df):
 # 6. CORRELATION HEATMAPS
 # ============================================================
 
-def plot_workload_correlations(df):
-    """
-    Visualize cross-workload layer rank correlations using
-    annotated correlation heatmaps.
-
-    Generate one 3 × 3 correlation matrix for each combination
-    of tensor type and quantization format.
-
-    Each matrix compares the layer-wise sensitivity profiles
-    of ARC Easy, MathQA, and MMLU College Computer Science.
-
-    Generate four heatmaps in total.
-    """
-
-    # Construct a separate correlation heatmap for each
-    # tensor type and quantization format.
-    for tensor in TENSORS:
-        for quant in QUANT_TYPES:
-
-            # Build a DataFrame containing the sensitivity
-            # profile of each workload.
-            #
-            # Rows correspond to transformer layers (0–15).
-            # Columns correspond to benchmark workloads.
-            #
-            # zip() associates each benchmark task identifier
-            # with its human-readable workload label.
-            profiles = pd.DataFrame({
-                label: get_layer_values(
-                    df, tensor, quant, task
-                )
-                for task, label in zip(
-                    TASKS, TASK_LABELS
-                )
-            })
-
-            # Convert the sensitivity values within each
-            # workload column into ranks.
-            #
-            # Calculate pairwise Pearson correlations between
-            # the ranked columns, producing a Spearman rank
-            # correlation matrix.
-            #
-            # The resulting matrix has dimensions 3 × 3.
-            matrix = profiles.rank().corr()
-
-            # Create the figure and axes for the heatmap.
-            fig, ax = plt.subplots(figsize=(6, 5))
-
-            # Display the correlation matrix using a diverging
-            # blue-to-red color scale.
-            #
-            # Blue represents negative correlation.
-            # White represents correlation near zero.
-            # Red represents positive correlation.
-            #
-            # Fix the color range to [-1, 1] so that colors
-            # remain comparable across all four heatmaps.
-            im = ax.imshow(
-                matrix,
-                cmap="RdBu_r",
-                vmin=-1,
-                vmax=1,
-            )
-
-            # Label the columns with benchmark workload names.
-            ax.set_xticks(range(len(TASKS)))
-            ax.set_xticklabels(TASK_LABELS)
-
-            # Label the rows with the same workload names.
-            ax.set_yticks(range(len(TASKS)))
-            ax.set_yticklabels(TASK_LABELS)
-
-            # Annotate every heatmap cell with its numerical
-            # Spearman correlation coefficient.
-            for i in range(len(TASKS)):
-                for j in range(len(TASKS)):
-
-                    # Retrieve the correlation coefficient
-                    # for the current workload pair.
-                    value = matrix.iloc[i, j]
-
-                    # Place the coefficient at the center
-                    # of the corresponding heatmap cell.
-                    #
-                    # Display three decimal places and use
-                    # white text on strongly colored cells
-                    # to improve readability.
-                    ax.text(
-                        j,
-                        i,
-                        f"{value:.3f}",
-                        ha="center",
-                        va="center",
-                        color=(
-                            "white"
-                            if abs(value) > 0.6
-                            else "black"
-                        ),
-                    )
-
-            # Identify the tensor type, quantization format,
-            # and statistical comparison in the figure title.
-            ax.set_title(
-                f"{tensor} Cache — {quant.upper()}\n"
-                "Cross-Workload Layer Rank Correlation"
-            )
-
-            # Add a colorbar explaining the mapping between
-            # heatmap colors and correlation coefficients.
-            fig.colorbar(
-                im,
-                ax=ax,
-                label="Spearman Correlation",
-            )
-
-            # Adjust figure spacing to prevent clipping.
-            fig.tight_layout()
-
-            # Construct a unique filename for the selected
-            # tensor type and quantization format.
-            #
-            # Example: k_q4_0_correlation.png
-            output_path = (
-                RESULTS_DIR
-                / f"{tensor.lower()}_{quant}_correlation.png"
-            )
-
-            # Save the correlation heatmap as a high-resolution
-            # PNG image in the aggregated results directory.
-            fig.savefig(
-                output_path,
-                dpi=300,
-                bbox_inches="tight",
-            )
-
-            # Release Matplotlib resources before generating
-            # the next correlation heatmap.
-            plt.close(fig)
 
 
 # ============================================================
@@ -831,7 +691,6 @@ def main():
 
     # Generate the four cross-workload Spearman correlation
     # heatmaps after exporting the statistical analysis CSVs.
-    plot_workload_correlations(df)
 
     print("\nStatistical analysis complete.")
 

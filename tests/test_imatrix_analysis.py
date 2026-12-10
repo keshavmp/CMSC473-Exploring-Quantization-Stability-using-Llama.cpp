@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from src import imatrix_analysis as analysis
+from src.importance_matrix import imatrix_analysis as analysis
 
 
 CURRENT = """

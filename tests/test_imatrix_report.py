@@ -4,7 +4,7 @@ import json
 import pandas as pd
 import pytest
 
-from src.imatrix_report import PROTOCOL_KEYS, complete_domain_average, generate_report, summarize
+from src.importance_matrix.imatrix_report import PROTOCOL_KEYS, complete_domain_average, generate_report, summarize
 
 
 def example_data():
@@ -98,9 +98,9 @@ def test_report_from_export_marks_partial_coverage_and_handles_windows_json(tmp_
     assert "PARTIAL: 6/21" in (tmp_path / "analysis.txt").read_text()
     exported = pd.read_csv(tmp_path / "overall_change_averages.csv")
     assert set(exported["mean_absolute_delta"]) == {1.0}
-    assert list(tmp_path.glob("gain_heatmap_*.png"))
-    assert list(tmp_path.glob("gain_by_precision_*.png"))
-    assert list((tmp_path / "task_comparisons").glob("gain_tasks_*.png"))
+    assert list(tmp_path.glob("gain_heatmap_*.csv"))
+    assert list(tmp_path.glob("model_layer_averages_*.csv"))
+    assert list((tmp_path / "task_comparisons").glob("model_task_profiles_*.csv"))
 
 
 def test_layer_averages_exclude_unfinished_models_and_preserve_task_weighting():
