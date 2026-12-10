@@ -1,0 +1,32 @@
+{
+  "doc_id": 77,
+  "question": "If Raymond does half as much laundry as Sarah, and Sarah does 4 times as much laundry as David, calculate the difference in the amount of laundry Raymond and David do if Sarah does 400 pounds of laundry.",
+  "gold": "100",
+  "study": {
+    "bf16": 20.200000000000003,
+    "q3": 14.499999999999998,
+    "q3_imatrix": 19.900000000000002,
+    "kl_plain": 1.074195,
+    "kl_imatrix": 0.724211
+  },
+  "answers": {
+    "BF16  (full precision)": {
+      "text": " A\nExplanation: If Raymond does half as much laundry as Sarah, then he does 400 pounds / 2 = 200 pounds of laundry. If Sarah does 4 times as much laundry as David, then David does 400 pounds / 4 = 100 pounds of laundry. The difference is 200 - 100 = 100 pounds of laundry.\nThe best answer is A.",
+      "tokens": 81,
+      "done": true,
+      "seconds": 11.214817421998305
+    },
+    "Q3_K_M  (3-bit, no imatrix)": {
+      "text": " A. 100 pounds B. 100 pounds C. 400 pounds D. 400 pounds\nExplanation: Raymond does half as much laundry as Sarah, so he does 400/2 = 200 pounds of laundry. Sarah does 4 times as much laundry as David, so David does 400/4 = 100 pounds of laundry. The difference in the amount of laundry Raymond and David do is 200 - 100 = 100 pounds.\nThe best answer is A.",
+      "tokens": 101,
+      "done": true,
+      "seconds": 7.951491283001815
+    },
+    "Q3_K_M + math imatrix  (3-bit)": {
+      "text": " 400 pounds\nExplanation: If Raymond does half as much laundry as Sarah, then he does 400/2 = 200 pounds of laundry. If Sarah does 4 times as much laundry as David, then David does 400/4 = 100 pounds of laundry. The difference in the amount of laundry Raymond and David do is 200 - 100 = 100 pounds of laundry. The answer is 100.",
+      "tokens": 88,
+      "done": true,
+      "seconds": 7.310282761998678
+    }
+  }
+}

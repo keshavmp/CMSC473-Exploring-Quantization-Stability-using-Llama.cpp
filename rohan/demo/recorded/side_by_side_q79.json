@@ -1,0 +1,32 @@
+{
+  "doc_id": 79,
+  "question": "John adopts a dog.  He takes the dog to the groomer, which costs $100.  The groomer offers him a 30% discount for being a new customer.  How much does the grooming cost?",
+  "gold": "70",
+  "study": {
+    "bf16": 20.200000000000003,
+    "q3": 14.499999999999998,
+    "q3_imatrix": 19.900000000000002,
+    "kl_plain": 1.074195,
+    "kl_imatrix": 0.724211
+  },
+  "answers": {
+    "BF16  (full precision)": {
+      "text": " $70\nAnswer: $70\nThe best answer is A.",
+      "tokens": 16,
+      "done": true,
+      "seconds": 3.96119075200113
+    },
+    "Q3_K_M  (3-bit, no imatrix)": {
+      "text": " $80.\n",
+      "tokens": 6,
+      "done": true,
+      "seconds": 2.482206912998663
+    },
+    "Q3_K_M + math imatrix  (3-bit)": {
+      "text": " $70\nExplanation: To find the cost of the grooming, first calculate the discount amount. 30% of $100 is 0.3 x $100 = $30.  The cost of the grooming is $100 - $30 = $70.\nThe best answer is A.",
+      "tokens": 61,
+      "done": true,
+      "seconds": 4.941527048002172
+    }
+  }
+}
