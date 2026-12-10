@@ -6,7 +6,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 
 def executable(name: str, provided: str | None = None) -> Path:
     candidates = ([Path(provided).expanduser()] if provided else []) + [

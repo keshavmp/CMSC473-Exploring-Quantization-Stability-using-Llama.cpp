@@ -7,8 +7,8 @@ Inputs (CSV):
 
 Outputs: only CSV, PNG, Markdown. No benchmark data is invented.
 Run from your repository root, regardless of where this script lives:
-  python src/imatrix_correlations.py
-  python src/imatrix_correlations.py --weighted-errors 'results/important plots/activation_weighted_errors.csv' --p1 results/imatrix_analysis/p1_layer_sensitivity.csv
+  python -m src.importance_matrix.chat_evaluation correlate
+  python -m src.importance_matrix.chat_evaluation correlate --weighted-errors 'results/important plots/activation_weighted_errors.csv' --p1 results/imatrix_analysis/p1_layer_sensitivity.csv
 """
 from __future__ import annotations
 import argparse
@@ -28,7 +28,7 @@ OUTCOMES = ['weighted_error', 'sensitivity', 'sensitivity_abs',
 def repo_root():
     """Search upwards for repository anchor, including nested installation."""
     for parent in Path(__file__).resolve().parents:
-        if (parent / 'run_evaluation.py').exists() and (parent / 'models').is_dir():
+        if (parent / 'src' / 'weight_quantization' / 'run_evaluation.py').exists() and (parent / 'models').is_dir():
             return parent
     return Path.cwd().resolve()
 

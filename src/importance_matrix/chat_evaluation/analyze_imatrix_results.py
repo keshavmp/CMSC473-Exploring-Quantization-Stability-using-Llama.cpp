@@ -4,7 +4,7 @@ from pathlib import Path
 from itertools import product
 
 p=argparse.ArgumentParser()
-p.add_argument('--results',type=Path,default=Path('../results'))
+p.add_argument('--results',type=Path,default=Path(__file__).resolve().parents[3] / 'results')
 a=p.parse_args()
 root=a.results
 experiments={'imatrix-bf16-metal-n100':['bf16'],'imatrix-q4-metal-n100':['uniform-q4','chat-q4','math-q4','code-q4'],'imatrix-mixed-metal-n100':['uniform-q6','mixed-chat','mixed-math','mixed-code']}

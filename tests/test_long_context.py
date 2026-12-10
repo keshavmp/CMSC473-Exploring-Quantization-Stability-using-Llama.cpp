@@ -26,13 +26,13 @@ def test_night1_is_the_bf16_vs_q4_core_grid():
     assert lengths == sorted(lengths)
 
 
-def test_every_level_has_a_model_and_runs_stay_under_rohan():
+def test_every_level_has_a_model_and_runs_use_shared_results():
     models = lc.level_models()
     assert set(models) == {"BF16", "Q8", "Q6", "Q5", "Q4", "Q3", "Q2", "Q2_K-mixed"}
     for part, run in all_runs():
         config = lc.run_config(run, part)
         assert config.model_file == models[run.level]
-        assert config.run_dir.is_relative_to(lc.ROHAN_DIR / "results")
+        assert config.run_dir.is_relative_to(lc.PROJECT_ROOT / "results")
         assert config.context_size == run.length + lc.GENERATION_RESERVE
         assert config.gpu_layers == "0"
 

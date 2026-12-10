@@ -3,7 +3,7 @@
 From the repository folder, use the existing Python environment:
 
 ```powershell
-& "..\Capstone Project\Scripts\python.exe" -u run_imatrix_sweep.py --full --kl-chunks 4 --local-errors
+& "..\Capstone Project\Scripts\python.exe" -u -m src.importance_matrix.run_imatrix_sweep --full --kl-chunks 4 --local-errors
 ```
 
 This runs **24 model configurations**: Q2/Q3/Q4/Q5/Q6/Q8, each with no imatrix
@@ -63,13 +63,13 @@ nonzero if any group fails. Review `sweep_status.json` before treating the sweep
 Preview the plan without quantizing or evaluating:
 
 ```powershell
-& "..\Capstone Project\Scripts\python.exe" run_imatrix_sweep.py --full --kl-chunks 4 --plan
+& "..\Capstone Project\Scripts\python.exe" -m src.importance_matrix.run_imatrix_sweep --full --kl-chunks 4 --plan
 ```
 
 For a subset, choose the desired precisions and a distinct scope:
 
 ```powershell
-& "..\Capstone Project\Scripts\python.exe" -u run_imatrix_sweep.py --full --precisions q2 q3 q4 --experiment Imatrix_Recovery_Q2_Q3_Q4 --kl-chunks 4
+& "..\Capstone Project\Scripts\python.exe" -u -m src.importance_matrix.run_imatrix_sweep --full --precisions q2 q3 q4 --experiment Imatrix_Recovery_Q2_Q3_Q4 --kl-chunks 4
 ```
 
 Use a normal user terminal with access to the existing Hugging Face dataset cache.
@@ -89,13 +89,13 @@ terminal a distinct port and experiment directory. From the repository folder:
 Terminal 1:
 
 ```powershell
-& "..\Capstone Project\Scripts\python.exe" -u run_imatrix_sweep.py --full --precisions q2 q3 q4 --port 8080 --experiment Imatrix_Recovery_low --kl-chunks 4 --local-errors
+& "..\Capstone Project\Scripts\python.exe" -u -m src.importance_matrix.run_imatrix_sweep --full --precisions q2 q3 q4 --port 8080 --experiment Imatrix_Recovery_low --kl-chunks 4 --local-errors
 ```
 
 Terminal 2:
 
 ```powershell
-& "..\Capstone Project\Scripts\python.exe" -u run_imatrix_sweep.py --full --precisions q5 q6 q8 --port 8081 --experiment Imatrix_Recovery_high --kl-chunks 4 --local-errors
+& "..\Capstone Project\Scripts\python.exe" -u -m src.importance_matrix.run_imatrix_sweep --full --precisions q5 q6 q8 --port 8081 --experiment Imatrix_Recovery_high --kl-chunks 4 --local-errors
 ```
 
 These write separate `summary.csv` files under `results/Imatrix_Recovery_low/` and

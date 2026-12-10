@@ -9,15 +9,15 @@ import src.weight_quantization.run_family_sweep as sweep
 
 
 @pytest.mark.parametrize("family", list(sweep.FAMILIES))
-def test_family_configs_stay_under_rohan(family):
+def test_family_configs_use_shared_directories(family):
     configs = sweep.family_configs(family)
     assert [config.name for config in configs] == [
         "BF16-pure-sweep", "pure-q2-sweep", "pure-q3-sweep", "pure-q4-sweep",
         "pure-q5-sweep", "pure-q6-sweep", "pure-q8-sweep",
     ]
     for config in configs:
-        assert config.run_dir.is_relative_to(sweep.ROHAN_DIR / "results")
-        assert config.model_file.is_relative_to(sweep.ROHAN_DIR / "models" / family)
+        assert config.run_dir.is_relative_to(sweep.PROJECT_ROOT / "results")
+        assert config.model_file.is_relative_to(sweep.PROJECT_ROOT / "models" / family)
         assert config.source_model == configs[0].model_file
         assert config.task_sample_caps == {"gsm8k": 100, "ifeval": 50, "hellaswag": 200}
         assert config.gpu_layers == "0"

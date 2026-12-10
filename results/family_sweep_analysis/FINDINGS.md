@@ -37,7 +37,7 @@ regenerates from the saved results with
 
 ## What was run
 
-| | This work (`rohan/results/`) | Original sweep (`results/Pure_Sweep/`) | KV-cache study (`results/task21_kv_workloads/`) |
+| | This work (`results/`) | Original sweep (`results/Pure_Sweep/`) | KV-cache study (`results/task21_kv_workloads/`) |
 |---|---|---|---|
 | Models | Qwen2.5-1.5B-Instruct, Gemma-3-1B-it, Llama-3.2-1B-Instruct | Llama-3.2-1B-Instruct | Llama-3.2-1B-Instruct Q2_K (standard mixed recipe) |
 | What varies | Weight precision: 16-bit, Q8, Q6, Q5, Q4, Q3, Q2 (all `--pure`) | Same | K and V cache type: f16, q8_0, q4_0 (9 combinations) |

@@ -1,8 +1,8 @@
-"""Report each family sweep under rohan/results/ and compare families.
+"""Report each family sweep under results/ and compare families.
 
     python -m src.weight_quantization.report_families
 
-Exports summary.csv, stability.csv, and the cross-family comparison in rohan/results/.
+Exports summary.csv, stability.csv, and the cross-family comparison in results/.
 """
 from pathlib import Path
 
@@ -76,7 +76,7 @@ def main() -> None:
             continue
         frames.append(family_rows(family, table))
     if not frames:
-        raise SystemExit("No family results found under rohan/results/")
+        raise SystemExit("No family results found under results/")
     if ORIGINAL_LLAMA.is_file():
         frames.append(family_rows(ORIGINAL_LABEL, pd.read_csv(ORIGINAL_LLAMA, index_col=0)))
 

@@ -7,12 +7,12 @@ Run from the repository root:
     python -m src.weight_quantization.run_long_context --part night1 --resume
     python -m src.weight_quantization.run_long_context --part night1 --list # show runs and status
 
-Experiments (see rohan/README.md):
+Experiments (see docs/weight_family_sweeps.md):
     ruler  RULER accuracy at a target prompt length (E2, E2b, E4)
     gsm8k  The pure sweep's GSM8K questions behind L tokens of essay padding (E3)
     kl     KL divergence from BF16 with a long window (E1), via src/kl.py
 
-Every run writes rohan/results/<experiment>/<run>/ with metrics.json (or
+Every run writes results/<experiment>/<run>/ with metrics.json (or
 kl.json), samples.json, config.json, server.log, and stats.json holding time,
 throughput, prompt-cache, and memory measurements.
 """
@@ -28,7 +28,7 @@ from pathlib import Path
 import psutil
 import requests
 
-from src.weight_quantization.run_family_sweep import ROHAN_DIR, family_configs, tool
+from src.weight_quantization.run_family_sweep import family_configs, tool
 from src.config import PROJECT_ROOT, Config
 from src.gguf import GGUFLM
 from src.kl import evaluate_kl
@@ -38,7 +38,7 @@ TOKENIZER = "unsloth/Llama-3.2-1B-Instruct"  # Llama's own tokenizer sizes every
 EXPERIMENT = "Llama_Long_Context"
 GENERATION_RESERVE = 512   # server context = target length + reserve
 KL_TOKENS = 32768          # every KL window scores the same leading text
-DATA_DIR = ROHAN_DIR / "data" / "long_context"
+DATA_DIR = PROJECT_ROOT / "data" / "long_context"
 KL_TEXT_DIR = DATA_DIR / "kl"
 GSM8K_STOP = ["Question:", "</s>", "<|im_end|>"]   # installed gsm8k.yaml
 GSM8K_MAX_TOKENS = 256
@@ -47,7 +47,7 @@ GSM8K_MAX_TOKENS = 256
 LAYERS, KV_HEADS, HEAD_DIM = 16, 8, 64
 
 BASE = Config(
-    project_root=ROHAN_DIR,
+    project_root=PROJECT_ROOT,
     experiment=EXPERIMENT,
     gpu_layers="0",
     request_workers=1,         # CPU prefill is compute bound; parallel slots don't help

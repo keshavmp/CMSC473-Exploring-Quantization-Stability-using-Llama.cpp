@@ -3,7 +3,7 @@ import json
 import pandas as pd
 import pytest
 
-import run_evaluation as sweep
+from src.weight_quantization import run_evaluation as sweep
 from src import report
 from src.config import Config
 

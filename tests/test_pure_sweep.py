@@ -1,6 +1,6 @@
 import pytest
 
-import run_evaluation as sweep
+from src.weight_quantization import run_evaluation as sweep
 from src.config import Config
 
 

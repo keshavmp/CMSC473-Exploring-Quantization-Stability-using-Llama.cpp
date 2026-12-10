@@ -1,10 +1,8 @@
 from pathlib import Path
 import tempfile
 import unittest
-import sys
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from imatrix.metrics import extract
-from imatrix.reports import build_reports
+from src.importance_matrix.chat_evaluation.metrics import extract
+from src.importance_matrix.chat_evaluation.reports import build_reports
 import pandas as pd
 
 class MetricsTests(unittest.TestCase):

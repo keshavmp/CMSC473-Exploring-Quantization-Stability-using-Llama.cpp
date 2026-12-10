@@ -95,7 +95,7 @@ def main():
     if a.include_mixed:
         type_file=root/'results/imatrix_analysis/tensor_types.txt'
         if not type_file.is_file() or not type_file.read_text().strip():
-            p.error(f'Mixed plan missing/empty: {type_file}. Run python -m imatrix recommend first.')
+            p.error(f'Mixed plan missing/empty: {type_file}. Run python -m src.importance_matrix.chat_evaluation recommend first.')
         imatrix=imatrix_dir/'chat.imatrix.gguf'
         if not imatrix.is_file():p.error(f'Missing input: {imatrix}')
         variants.append(('chat_mixed_q4_q6','chat',imatrix,'Q4_K_M',type_file))

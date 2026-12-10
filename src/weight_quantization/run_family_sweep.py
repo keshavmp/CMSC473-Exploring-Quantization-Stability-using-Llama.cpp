@@ -18,7 +18,6 @@ from src.quantize import PURE_QUANT_TYPES
 from src.server import get_model_file
 
 
-ROHAN_DIR = PROJECT_ROOT / "rohan"
 
 
 def tool(name: str) -> Path:
@@ -58,7 +57,7 @@ FAMILIES = {
 
 # Same settings as run_evaluation.py except smaller sample caps and CPU only.
 BASE = Config(
-    project_root=ROHAN_DIR,
+    project_root=PROJECT_ROOT,
     num_examples=None,
     tasks=["gsm8k", "ifeval", "hellaswag"],
     task_sample_caps={"gsm8k": 100, "ifeval": 50, "hellaswag": 200},
@@ -76,7 +75,7 @@ BASE = Config(
 
 
 def family_configs(family: str) -> list[Config]:
-    """The source baseline plus one pure variant per recipe, under rohan/."""
+    """The source baseline plus one pure variant per recipe, under models/ and results/."""
     spec = FAMILIES[family]
     models = BASE.models_dir / family
     base = BASE.with_overrides(
@@ -103,7 +102,7 @@ def family_configs(family: str) -> list[Config]:
 def check_tools():
     for path in (BASE.llama_server, BASE.quantize_tool, BASE.llama_perplexity):
         if not path.is_file():
-            raise SystemExit(f"Missing llama.cpp tool: {path}. See 'Setup' in rohan/README.md")
+            raise SystemExit(f"Missing llama.cpp tool: {path}. See 'Setup' in docs/weight_family_sweeps.md")
 
 
 def check_models(families: list[str], download: bool = False):

@@ -10,10 +10,10 @@ from pathlib import Path
 import time
 import pandas as pd
 
-from .metrics import TASKS, PRIMARY, extract
-from .server import discover_server,managed_server
+from ..chat_evaluation.metrics import TASKS, PRIMARY, extract
+from ..chat_evaluation.server import discover_server,managed_server
 
-ROOT=Path(__file__).resolve().parents[1]
+ROOT=Path(__file__).resolve().parents[3]
 
 def inventory(root:Path)->dict[str,Path]:
     result={}
@@ -59,7 +59,7 @@ def load_results(folder:Path, models:dict[str,Path]):
     return pd.DataFrame(records)
 
 def write_reports(folder:Path,models:dict[str,Path]):
-    from .reports import build_reports
+    from ..chat_evaluation.reports import build_reports
     data=load_results(folder,models)
     if data.empty:
         print('No completed results to summarize.');return

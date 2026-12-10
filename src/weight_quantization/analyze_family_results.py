@@ -3,8 +3,8 @@
     python -m src.weight_quantization.report_families      # per-family summaries first
     python -m src.weight_quantization.analyze_family_results     # then this
 
-Reads rohan/results/<Family>_Pure_Sweep/, results/Pure_Sweep/, and
-results/task21_kv_workloads/; writes everything to rohan/results/findings/.
+Reads results/<Family>_Pure_Sweep/, results/Pure_Sweep/, and
+results/task21_kv_workloads/; writes everything to results/family_sweep_analysis/.
 Missing runs (e.g. an unfinished sweep) are left blank and simply re-run later.
 """
 import json
@@ -22,7 +22,7 @@ from src.config import LLAMA_BUILD_DIR, PROJECT_ROOT
 
 
 RESULTS = BASE.project_root / "results"
-OUTPUT = RESULTS / "findings"
+OUTPUT = RESULTS / "family_sweep_analysis"
 ORIGINAL_LLAMA = PROJECT_ROOT / "results" / "Pure_Sweep" / "summary.csv"
 KV_SUMMARY = PROJECT_ROOT / "results" / "task21_kv_workloads" / "kv_cache_workload_summary.csv"
 LEVELS = ["Q2", "Q3", "Q4", "Q5", "Q6", "Q8", "BF16"]

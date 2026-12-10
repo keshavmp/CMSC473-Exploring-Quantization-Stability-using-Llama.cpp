@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 DOMAINS = ('chat', 'math', 'code')
 LAYER_RE = re.compile(r'(?:^|\.)blk\.(\d+)\.')
 EPS = 1e-12
@@ -152,7 +152,7 @@ def recommend(out: Path, budget: float, low: str, high: str):
         f'Heuristic top layers: {", ".join(map(str,sorted(chosen)))}.',
         f'Low type: `{low}`. High type: `{high}`.',
         'This is a **fraction of layers**, not an exact memory budget. Actual GGUF size and accuracy must be measured; tensors without matching imatrix entries retain llama.cpp default behavior. Verify quantization type fallbacks and the output model tensor types.',
-        'To build, run `quantize`; evaluate the resulting GGUF with your existing `run_evaluation.py`, then compare its CSV task scores with uniform baselines.'
+        'To build, run `quantize`; evaluate the resulting GGUF with `python -m src.weight_quantization.run_evaluation`, then compare its CSV task scores with uniform baselines.'
     ])
     print('Wrote',out/'tensor_types.txt','and precision_plan.csv')
 

@@ -14,7 +14,7 @@ import pandas as pd
 from .metrics import TASKS, PRIMARY, extract
 from .server import discover_server,managed_server
 
-ROOT=Path(__file__).resolve().parents[2]
+ROOT=Path(__file__).resolve().parents[3]
 MMLU = 'mmlu_college_computer_science_generative'
 TASK_PRIMARY = {'gsm8k':'gsm8k_strict', 'ifeval':'ifeval_strict', MMLU:'mmlu_generative'}
 

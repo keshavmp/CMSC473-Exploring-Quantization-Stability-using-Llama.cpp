@@ -16,7 +16,7 @@ different precision allocation. The prior pure-Q4 results provide context, not t
 ## Smoke test
 
 ```powershell
-python run_imatrix_comparison.py --limit 5 --kl-chunks 2
+python -m src.importance_matrix.run_imatrix_comparison --limit 5 --kl-chunks 2
 ```
 
 This evaluates the same leading **five examples per benchmark** (GSM8K, IFEval,
@@ -58,9 +58,9 @@ Existing unrelated models and published findings are preserved.
 For individual steps:
 
 ```powershell
-python run_imatrix_comparison.py --stage quantize
-python run_imatrix_comparison.py --stage evaluate
-python run_imatrix_comparison.py --stage analyze
+python -m src.importance_matrix.run_imatrix_comparison --stage quantize
+python -m src.importance_matrix.run_imatrix_comparison --stage evaluate
+python -m src.importance_matrix.run_imatrix_comparison --stage analyze
 ```
 
 All stages validate/reuse the model set first. The experiment requires the local
@@ -73,7 +73,7 @@ After the smoke test succeeds, increase KL coverage on matching texts for all fo
 models, then use a larger matched benchmark subset. A full evaluation is explicit:
 
 ```powershell
-python run_imatrix_comparison.py --full --kl-chunks 4
+python -m src.importance_matrix.run_imatrix_comparison --full --kl-chunks 4
 ```
 
 `--full` restores 1,000 GSM8K, all 541 IFEval, and 2,000 HellaSwag examples per model.

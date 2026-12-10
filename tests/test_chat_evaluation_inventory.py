@@ -1,9 +1,7 @@
-import sys
 import tempfile
 import unittest
 from pathlib import Path
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from imatrix.evaluate import inventory
+from src.importance_matrix.chat_evaluation.evaluate import inventory
 
 class InventoryTests(unittest.TestCase):
     def test_discovers_existing_and_new_model_names(self):

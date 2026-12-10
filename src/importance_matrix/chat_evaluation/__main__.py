@@ -1,4 +1,4 @@
-"""Entry point: python -m imatrix <generate|analyze|recommend|quantize|validate|compare|correlate|evaluate> [options]"""
+"""Entry point: python -m src.importance_matrix.chat_evaluation <generate|analyze|recommend|quantize|validate|compare|correlate|evaluate> [options]"""
 import sys
 
 MODULES={

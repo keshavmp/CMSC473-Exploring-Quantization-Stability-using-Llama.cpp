@@ -18,7 +18,7 @@ Llama sweep. The baseline run is always named `BF16-pure-sweep`, so that
 
 ## Settings
 
-These match `run_evaluation.py` except for the sample caps and the device:
+These match `src/weight_quantization/run_evaluation.py` except for the sample caps and the device:
 
 - GSM8K 100, IFEval 50, HellaSwag 200: the first N document IDs of each task.
   The original Llama sweep used 1000 / 541 / 2000.
@@ -46,8 +46,8 @@ Then set up Python:
 ```bash
 /usr/local/bin/python3.12 -m venv .venv
 source .venv/bin/activate
-pip install -r rohan/requirements-mac-intel.txt
-python -m pytest rohan/tests -q
+pip install -r requirements/mac-intel.txt
+python -m pytest tests/test_family_sweep.py tests/test_long_context.py -q
 ```
 
 `torch==2.2.2` is the last release built for Intel Macs. It prints a harmless
@@ -73,14 +73,14 @@ still turn off.
 ```bash
 # Night 1: Qwen, then Gemma (~9–11 h)
 nohup caffeinate -i python -m src.weight_quantization.run_family_sweep --family qwen gemma --resume \
-  > rohan/results/overnight-1.log 2>&1 &
+  > results/overnight-1.log 2>&1 &
 
 # Night 2: any unfinished Gemma runs, then Llama (~4–5 h)
 nohup caffeinate -i python -m src.weight_quantization.run_family_sweep --family gemma llama --resume \
-  > rohan/results/overnight-2.log 2>&1 &
+  > results/overnight-2.log 2>&1 &
 ```
 
-- **Progress:** `tail -f rohan/results/overnight-1.log`.
+- **Progress:** `tail -f results/overnight-1.log`.
 - **Stop:** `pkill -f src.weight_quantization.run_family_sweep`.
 - **Resume:** `--resume` skips every run that already has `metrics.json` and
   `kl.json`, so an interrupted run is simply redone next time.
@@ -133,7 +133,7 @@ python -m src.weight_quantization.run_long_context --prepare                 # t
 python -m src.weight_quantization.run_long_context --part pilot              # small timing and sanity run
 python -m src.weight_quantization.run_long_context --part night1 --list      # runs and done/todo status
 nohup caffeinate -i python -m src.weight_quantization.run_long_context --part night1 --resume \
-  > rohan/results/long-context-night1.log 2>&1 &
+  > results/long-context-night1.log 2>&1 &
 ```
 
 Estimates come from the pilot. Seconds per question:

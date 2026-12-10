@@ -1,7 +1,7 @@
 README.md
 requirements.txt
-run_imatrix_comparison.py
-run_imatrix_sweep.py
+src/importance_matrix/run_imatrix_comparison.py
+src/importance_matrix/run_imatrix_sweep.py
 src/importance_matrix/imatrix_comparison.py
 src/importance_matrix/imatrix_sweep.py
 src/analysis/report_imatrix_recovery.py
