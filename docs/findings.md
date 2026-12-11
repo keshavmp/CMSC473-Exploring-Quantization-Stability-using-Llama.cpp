@@ -37,7 +37,3 @@ The KV cache stores keys and values from earlier tokens so the model can reuse t
 In a separate whole-cache test with weights held fixed, the **F16 and Q8_0 caches scored 98%** on single-fact retrieval at 16K tokens. The **Q4_0 cache scored 90%**. Each setting used 50 questions.
 
 [Layer rankings](../results/kv_layer_sensitivity/task31_kv_layer_sensitivity/aggregated/layer_rankings.csv) · [Weight and cache comparison](../results/analysis/task35_weight_kv_comparison/comparison_statistics.csv) · [Whole-cache retrieval results](../results/kv_cache/task15_long_context_results/statistics/task15_long_context_summary.csv)
-
-## Scope and verification
-
-The weight sweep covered three small checkpoints. The long-input, calibration, and layer sensitivity experiments focused on Llama 3.2 1B, so the layer rankings apply to that checkpoint under the tested settings.
