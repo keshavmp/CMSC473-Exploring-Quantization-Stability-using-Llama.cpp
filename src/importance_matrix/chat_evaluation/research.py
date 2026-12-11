@@ -1,3 +1,4 @@
+# Run python -m src.importance_matrix.chat_evaluation analyze --help
 """P2 imatrix research pipeline. CSV/PNG/Markdown outputs, no JSON required.
 
 Commands: analyze, recommend, validate, compare. Run --help for options.

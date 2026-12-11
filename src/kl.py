@@ -1,3 +1,4 @@
+# Pass a Config to evaluate_kl() after stopping llama-server.
 """Domain-specific KL divergence against the BF16 source, using llama-perplexity."""
 
 import hashlib

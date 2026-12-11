@@ -1,3 +1,6 @@
+# Check benchmark metric selection and saved run summaries.
+# Run with python -m pytest tests/test_report.py.
+
 import json
 
 from src.report import build_table, find_result_files, save_csv, score_for

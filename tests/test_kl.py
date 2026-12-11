@@ -1,3 +1,6 @@
+# Check KL parsing, reference reuse, and validation.
+# Run with python -m pytest tests/test_kl.py.
+
 import json
 import struct
 from unittest.mock import patch

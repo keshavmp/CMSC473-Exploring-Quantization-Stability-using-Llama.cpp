@@ -1,3 +1,6 @@
+# Check task selection and saved evaluation metadata with mocked lm-eval.
+# Run with python -m pytest tests/test_evaluate.py.
+
 import json
 from unittest.mock import patch
 from unittest.mock import Mock

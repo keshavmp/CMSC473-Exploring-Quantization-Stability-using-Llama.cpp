@@ -1,3 +1,6 @@
+# Check quantization commands and missing-file diagnostics.
+# Run with python -m pytest tests/test_quantize.py.
+
 from unittest.mock import patch
 
 import pytest

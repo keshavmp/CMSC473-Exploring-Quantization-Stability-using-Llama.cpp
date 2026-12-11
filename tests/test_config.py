@@ -1,3 +1,6 @@
+# Check experiment settings and paths.
+# Run with python -m pytest tests/test_config.py.
+
 from pathlib import Path
 
 from src.config import Config

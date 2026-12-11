@@ -1,3 +1,4 @@
+# Run python -m src.kv_layer_sensitivity.compare_nmse_kl
 """
 Compare local KV-cache reconstruction error with downstream
 output distribution divergence for Task 31.

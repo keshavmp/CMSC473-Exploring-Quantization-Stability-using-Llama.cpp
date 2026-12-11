@@ -1,3 +1,6 @@
+# Check the sweep plan and matched recovery calculations.
+# Run with python -m pytest tests/test_imatrix_sweep.py.
+
 import pandas as pd
 import pytest
 

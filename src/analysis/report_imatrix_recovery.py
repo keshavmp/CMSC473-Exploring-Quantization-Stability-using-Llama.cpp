@@ -1,3 +1,4 @@
+# Run python -m src.analysis.report_imatrix_recovery --verify-tables
 """Audit the completed imatrix sweep and export verified recovery tables."""
 import argparse
 import hashlib
@@ -41,6 +42,7 @@ def sample_scores(records, task):
 
 
 def paired_effect(control, candidate, rng):
+    # Pair scores by document so both models are judged on the same questions.
     if set(control) != set(candidate):
         raise ValueError('Unmatched sample IDs')
     diffs = []

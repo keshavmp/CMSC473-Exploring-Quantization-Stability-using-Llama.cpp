@@ -1,3 +1,4 @@
+# Use managed_server() as a context manager around an evaluation.
 """Start a local llama-server with explicit CPU thread settings and clean shutdown."""
 from __future__ import annotations
 import contextlib

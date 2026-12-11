@@ -1,3 +1,5 @@
+# Connect lm-eval to llama-server for text generation.
+# Use GGUFLM(base_url=...) with a running llama-server.
 
 import logging
 import time
@@ -104,6 +106,7 @@ class GGUFLM(LM):
         self._sessions.clear()
 
     def _post(self, endpoint, payload):
+        # Each worker reuses its own HTTP session.
         if not hasattr(self._local, "session"):
             self._local.session = requests.Session()
             self._sessions.append(self._local.session)

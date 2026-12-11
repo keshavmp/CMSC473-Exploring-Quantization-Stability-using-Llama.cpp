@@ -1,3 +1,4 @@
+# Run python -m src.importance_matrix.run_imatrix_sweep --full --plan
 """Matched no-imatrix/code/math/chat sweep across all available project precisions."""
 import argparse
 from importlib.metadata import version
@@ -76,6 +77,7 @@ def update_summary(folder, precisions, baseline):
     if not frames:
         return
     combined = pd.concat(frames, ignore_index=True)
+    # Compare each calibrated model with the no-imatrix run at the same precision.
     for column in ['gsm8k_pct', 'ifeval_pct', 'hellaswag_acc_norm_pct']:
         controls = combined[combined.variant.eq('control')].set_index('precision')[column]
         control_score = combined.precision.map(controls)

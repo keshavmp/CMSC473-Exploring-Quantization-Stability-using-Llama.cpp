@@ -1,3 +1,6 @@
+# Check GGUF discovery and llama-server lifecycle.
+# Run with python -m pytest tests/test_server.py.
+
 import subprocess
 from unittest.mock import Mock, patch
 

@@ -1,3 +1,6 @@
+# Check chat benchmark metric selection and BF16 deltas.
+# Run with python -m pytest tests/test_chat_evaluation_metrics.py.
+
 from pathlib import Path
 import tempfile
 import unittest

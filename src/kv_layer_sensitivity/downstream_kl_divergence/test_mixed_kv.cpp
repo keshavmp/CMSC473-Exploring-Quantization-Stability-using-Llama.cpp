@@ -15,6 +15,9 @@
  *     LLAMA_KV_OVERRIDE_TENSOR
  *     LLAMA_KV_OVERRIDE_TYPE
  *
+ * Run test_mixed_kv from the repository root after building against
+ * the single-layer precision patch. Set the variables above to test an override.
+ *
  * This diagnostic program verifies:
  *
  *     1. Actual KV tensor types match the requested configuration.

@@ -1,3 +1,6 @@
+# Check the Llama pure-sweep CLI and model preflight.
+# Run with python -m pytest tests/test_pure_sweep.py.
+
 import pytest
 
 from src.weight_quantization import run_evaluation as sweep

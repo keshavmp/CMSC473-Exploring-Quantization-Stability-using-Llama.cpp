@@ -1,3 +1,6 @@
+# Check llama-server requests, generation, and worker cleanup with mocks.
+# Run with python -m pytest tests/test_gguf.py.
+
 from types import SimpleNamespace
 from threading import Barrier, Lock
 from unittest.mock import Mock, patch

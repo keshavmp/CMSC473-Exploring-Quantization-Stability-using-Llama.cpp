@@ -1,3 +1,6 @@
+# Check matched importance-matrix summaries and aggregation.
+# Run with python -m pytest tests/test_imatrix_report.py.
+
 import math
 import json
 

@@ -1,3 +1,4 @@
+# Run python -m src.analysis.published_results to check the saved tables.
 """Export concise findings tables from local outputs, or verify a published bundle."""
 import argparse
 import hashlib
@@ -18,6 +19,7 @@ def sha256(path):
 
 def column_normalize(frame, column, value):
     frame = frame.copy()
+    # Use each group's own mean so groups with different error scales stay comparable.
     frame['column_mean_error_pct'] = frame.groupby(column)[value].transform('mean')
     frame['deviation_from_column_mean_pct'] = 100 * (frame[value] / frame.column_mean_error_pct - 1)
     return frame

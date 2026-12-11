@@ -1,3 +1,4 @@
+# Call build_reports(scores, output_dir) with the saved score rows.
 """Create actual-score CSVs with controlled BF16 deltas."""
 from pathlib import Path
 import numpy as np
@@ -6,6 +7,7 @@ from .metrics import PRIMARY
 
 def build_reports(data:pd.DataFrame,out:Path):
     data=data.copy()
+    # A smoke run can omit BF16, so only calculate retention when it is present.
     if 'bf16' in set(data.model):
         base=data[data.model=='bf16'].iloc[0]
         for col in PRIMARY:

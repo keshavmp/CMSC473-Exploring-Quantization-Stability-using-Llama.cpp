@@ -1,3 +1,4 @@
+# Run python -m src.importance_matrix.run_imatrix_comparison --help
 """Controlled mixed Q4_K_M comparison: no imatrix versus code/math/chat imatrices."""
 import argparse
 from collections import Counter
@@ -102,6 +103,7 @@ def prepare_models(configs, matrices, source_hash, gguf):
             raise ValueError('Expected a mixed-precision layout')
         write_json(manifest_path, saved)
         manifests[variant] = saved
+    # Keep tensor precisions fixed so the comparison isolates calibration.
     control = manifests['control']['tensor_layout']
     for variant in VARIANTS[1:]:
         if manifests[variant]['tensor_layout'] != control:

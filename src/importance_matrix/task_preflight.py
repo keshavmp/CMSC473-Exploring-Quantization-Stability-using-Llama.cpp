@@ -25,6 +25,7 @@ def main():
         config = task.dump_config()
         if hasattr(task, "set_fewshot_seed"):
             task.set_fewshot_seed(1234)
+        # Check the requests lm-eval actually builds before starting a model.
         task.build_all_requests(limit=2, rank=0, world_size=1)
         request_types = Counter(item.request_type for item in task.instances)
         print(f"{name}: configured={config.get('output_type')}; "

@@ -1,3 +1,6 @@
+# Check experiment orchestration and llama-server cleanup.
+# Run with python -m pytest tests/test_experiment.py.
+
 from unittest.mock import Mock, patch
 
 import pytest

@@ -1,3 +1,6 @@
+# Check long-input sweep planning, padding, and timing summaries.
+# Run with python -m pytest tests/test_long_context.py.
+
 import json
 
 import pytest

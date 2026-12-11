@@ -1,3 +1,6 @@
+# Check matched mixed-Q4 configs and quantization commands.
+# Run with python -m pytest tests/test_imatrix_comparison.py.
+
 from src.config import Config
 from src.importance_matrix.imatrix_comparison import configurations, quantize_command
 

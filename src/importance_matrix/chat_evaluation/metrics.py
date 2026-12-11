@@ -1,3 +1,4 @@
+# Pass lm-eval results to extract() for the primary task scores.
 """Explicit task metric selection. Values in lm-eval result JSON are proportions."""
 from __future__ import annotations
 import math

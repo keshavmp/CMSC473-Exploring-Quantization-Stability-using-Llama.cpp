@@ -1,3 +1,4 @@
+# Set the model path in Config, then call start_server(config).
 """Start llama.cpp on the GPU and download the model if needed."""
 
 import re

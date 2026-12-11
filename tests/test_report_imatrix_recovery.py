@@ -1,3 +1,6 @@
+# Check paired task effects and transfer calculations.
+# Run with python -m pytest tests/test_report_imatrix_recovery.py.
+
 import numpy as np
 import pytest
 

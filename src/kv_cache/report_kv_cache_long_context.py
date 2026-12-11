@@ -1,4 +1,4 @@
-
+# Run python -m src.kv_cache.report_kv_cache_long_context --help
 """Generate the Task 15 long-context retrieval summary table and graphs.
 
 Task 15 evaluates the needle-in-a-haystack (NIAH) benchmark across

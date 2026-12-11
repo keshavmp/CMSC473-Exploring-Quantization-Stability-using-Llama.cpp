@@ -7,7 +7,7 @@ Run from the repository root:
     python -m src.weight_quantization.run_long_context --part night1 --resume
     python -m src.weight_quantization.run_long_context --part night1 --list # show runs and status
 
-Experiments (see docs/weight_family_sweeps.md):
+Experiments (see README.md for setup):
     ruler  RULER accuracy at a target prompt length (E2, E2b, E4)
     gsm8k  The pure sweep's GSM8K questions behind L tokens of essay padding (E3)
     kl     KL divergence from BF16 with a long window (E1), via src/kl.py

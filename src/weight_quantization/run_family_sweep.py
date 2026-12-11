@@ -102,7 +102,7 @@ def family_configs(family: str) -> list[Config]:
 def check_tools():
     for path in (BASE.llama_server, BASE.quantize_tool, BASE.llama_perplexity):
         if not path.is_file():
-            raise SystemExit(f"Missing llama.cpp tool: {path}. See 'Setup' in docs/weight_family_sweeps.md")
+            raise SystemExit(f"Missing llama.cpp tool: {path}. See 'Setup' in README.md.")
 
 
 def check_models(families: list[str], download: bool = False):

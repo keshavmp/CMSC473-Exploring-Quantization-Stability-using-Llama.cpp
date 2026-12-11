@@ -1,3 +1,6 @@
+# Compare weight and KV-cache sensitivity using saved layer measurements.
+# Run python -m src.analysis.weight_kv_comparison
+
 import pandas as pd
 from pathlib import Path
 

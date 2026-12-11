@@ -1,5 +1,9 @@
+Expose V-cache storage and let the Task 31 runner override one layer's K or V type.
+From llama.cpp at 4ceb1719101f32637b841206c172f3f058ffc182:
+  git apply /path/to/project/src/kv_layer_sensitivity/downstream_kl_divergence/llama_cpp_phase4.patch
+
 diff --git a/src/llama-kv-cache.cpp b/src/llama-kv-cache.cpp
-index 332d1abe0..ae5eea841 100644
+index 332d1abe0..d12f90b5e 100644
 --- a/src/llama-kv-cache.cpp
 +++ b/src/llama-kv-cache.cpp
 @@ -14,6 +14,9 @@
@@ -23,7 +27,7 @@ index 332d1abe0..ae5eea841 100644
 +        //ggml_tensor * k = has_k ? ggml_new_tensor_3d(ctx, type_k, n_embd_k_gqa, kv_size, n_stream) : nullptr;
 +        //ggml_tensor * v = has_v ? ggml_new_tensor_3d(ctx, type_v, n_embd_v_gqa, kv_size, n_stream) : nullptr;
 +
-+        // Task 31: Experimental layer-specific KV-cache quantization
++        // Keep the configured cache types unless all override values match this layer.
 +        ggml_type layer_type_k = type_k;
 +        ggml_type layer_type_v = type_v;
 +

@@ -1,3 +1,4 @@
+# The chat evaluator uses GGUFGenerationLM to generate responses.
 """Generative lm-eval GGUF backend. Does NOT fabricate token likelihoods."""
 from __future__ import annotations
 import time

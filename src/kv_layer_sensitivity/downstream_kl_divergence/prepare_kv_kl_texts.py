@@ -1,3 +1,4 @@
+# Run python -m src.kv_layer_sensitivity.downstream_kl_divergence.prepare_kv_kl_texts
 """
 Task 31: Layer-wise KV-cache sensitivity — Phase 5A
 

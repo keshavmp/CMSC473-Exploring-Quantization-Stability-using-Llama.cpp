@@ -1,3 +1,4 @@
+# Run python -m src.importance_matrix.imatrix_report --input results/imatrix_analysis
 """Compare model and calibration-domain effects using exported imatrix tables."""
 
 import argparse
@@ -56,6 +57,7 @@ def summarize(long, baseline):
     run_summary = long.groupby(unit_keys, as_index=False).agg(
         mean_value=("value", "mean"), std_across_units=("value", "std"),
         n_units=("value", "count"))
+    # Give each task equal weight even if it has more measured tensors.
     model_averages = run_summary.groupby(["protocol", "model", "kind", "statistic"], as_index=False).agg(
         mean_value=("mean_value", "mean"), std_across_tasks=("mean_value", "std"),
         n_tasks=("mean_value", "count"))
@@ -77,6 +79,7 @@ def summarize(long, baseline):
             n_models=("mean_value", "count"))
         overall["scope"] = scope
         overall_averages.append(overall)
+    # Match BF16 and quantized statistics from the same calibration input.
     match_keys = ["protocol", "task", "calibration_sha256", "kind", "statistic", "layer", "tensor"]
     reference = long[long["model"] == baseline][match_keys + ["value"]].rename(columns={"value": "baseline_value"})
     if reference.duplicated(match_keys).any():

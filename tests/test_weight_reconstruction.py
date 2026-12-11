@@ -1,3 +1,6 @@
+# Check activation-weighted reconstruction calculations.
+# Run with python -m pytest tests/test_weight_reconstruction.py.
+
 from types import SimpleNamespace
 
 import numpy as np

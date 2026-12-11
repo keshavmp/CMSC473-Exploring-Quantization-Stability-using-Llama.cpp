@@ -1,3 +1,6 @@
+# Run lm-eval tasks against a local llama-server.
+# Call evaluate_model(config) with llama-server running.
+
 import json
 import hashlib
 from dataclasses import asdict
@@ -78,6 +81,7 @@ def evaluate_model(config: Config, limit: int | None = None) -> Path:
     if config.task_sample_caps:
         manager, resolved, selection, task_details = resolve_tasks(config)
         tasks = list(resolved.values())
+        # lm-eval uses the explicit sample IDs in place of a global limit.
         limit = None
 
     with GGUFLM(

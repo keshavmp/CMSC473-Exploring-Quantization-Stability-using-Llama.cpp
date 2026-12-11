@@ -1,3 +1,4 @@
+# Run python -m src.importance_matrix.weight_reconstruction --precision-only
 """Compare quantization precision using task-balanced tensor and block statistics."""
 
 import json
@@ -29,6 +30,7 @@ def precision_averages(stats, errors, baseline):
     coverage = stats.groupby(["model", "task", "layer"])["tensor_type"].agg(list)
     if not coverage.map(lambda kinds: len(kinds) == len(TYPES) and set(kinds) == set(TYPES)).all():
         raise ValueError("Each precision/block must have the same seven tensor types")
+    # Average across datasets first so each dataset contributes equally.
     tensor = stats.groupby(["model", "precision", "tensor", "tensor_type", "layer"], as_index=False).agg(
         energy=("energy", "mean"), entropy_pct=("entropy_pct", "mean"), kurtosis=("kurtosis", "mean"),
         n_tasks=("task", "nunique"))
@@ -41,6 +43,7 @@ def precision_averages(stats, errors, baseline):
     block_errors = averaged_errors.groupby(["model", "precision", "layer"], as_index=False).agg(
         weighted_error=("weighted_error", "mean"), reference_energy=("reference_energy", "mean"),
         n_tensors=("tensor", "size"))
+    # Divide after averaging so each block uses its own reference energy.
     for frame in (averaged_errors, block_errors):
         frame["relative_error_pct"] = 100 * frame["weighted_error"].div(frame["reference_energy"].where(frame["reference_energy"] > 0))
     return tensor, block, averaged_errors, block_errors

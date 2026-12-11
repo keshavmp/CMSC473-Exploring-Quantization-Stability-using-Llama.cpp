@@ -12,7 +12,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
-## LLAMA Build and LLAMa Server for windows and mac
+# Default to the Windows Release build or a sibling llama.cpp checkout.
 if __import__("platform").system() == "Windows":
     LLAMA_BUILD_DIR = Path(r"C:\llama.cpp\build\bin\Release")
     LLAMA_SERVER_NAME = "llama-server.exe"

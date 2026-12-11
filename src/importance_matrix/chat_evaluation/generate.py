@@ -1,3 +1,4 @@
+# Run python -m src.importance_matrix.chat_evaluation generate --help
 """Build imatrix GGUF files from existing calibration text without replacing team code."""
 from __future__ import annotations
 import argparse
@@ -36,6 +37,7 @@ def main():
         if not item.is_file(): p.error(f'Missing input: {item}')
     if a.threads<1:p.error('--threads must be >= 1')
     exe=executable('llama-imatrix',a.binary)
+    # Collect the importance matrix without running a perplexity evaluation.
     command=[str(exe),'-m',str(source),'-f',str(inp),'-o',str(output),'--threads',str(a.threads),'--no-ppl']
     print('Command:',subprocess.list2cmdline(command),flush=True)
     if a.dry_run:return

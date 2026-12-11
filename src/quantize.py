@@ -1,3 +1,6 @@
+# Convert a source GGUF using llama-quantize.
+# Set the source, output, and recipe below, then run python -m src.quantize.
+
 import subprocess
 from pathlib import Path
 

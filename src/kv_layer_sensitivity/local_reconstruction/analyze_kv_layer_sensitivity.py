@@ -1,3 +1,4 @@
+# Run python -m src.kv_layer_sensitivity.local_reconstruction.analyze_kv_layer_sensitivity --help
 """
 Task 31: Layer-wise KV-cache sensitivity — Local reconstruction
 

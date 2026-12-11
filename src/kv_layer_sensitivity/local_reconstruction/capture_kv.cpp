@@ -13,6 +13,8 @@
  * downstream model quality. Its purpose is to extract the
  * original cache values for subsequent reconstruction analysis.
  *
+ * Run from the repository root: capture_kv "prompt" existing_output_dir
+ *
  * Requires the llama.cpp KV accessor patch, which exposes
  * the internal V-cache storage through get_v_storage().
  */

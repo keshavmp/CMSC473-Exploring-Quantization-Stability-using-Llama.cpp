@@ -21,6 +21,8 @@
  * KV cache. Downstream effects on model output distributions
  * are investigated separately in the KL divergence experiment.
  *
+ * Run after capture: quantize_kv existing_output_dir
+ *
  * Used by both the pilot and full workload experiments.
  */
 

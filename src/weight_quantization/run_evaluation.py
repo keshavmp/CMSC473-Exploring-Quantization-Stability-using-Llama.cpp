@@ -1,3 +1,4 @@
+# Run python -m src.weight_quantization.run_evaluation --limit 10
 """Run the experiments below. Use --limit 10 for a short evaluation."""
 import argparse
 

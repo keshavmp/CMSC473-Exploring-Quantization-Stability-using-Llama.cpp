@@ -1,3 +1,4 @@
+# Run python -m src.importance_matrix.weight_reconstruction --help
 """Calculation and export of activation-weighted reconstruction error."""
 
 import argparse
@@ -51,6 +52,7 @@ def weighted_error(second_moments, column_squared_error):
     column_squared_error = np.asarray(column_squared_error, dtype=np.float64)
     if second_moments.shape != column_squared_error.shape or second_moments.ndim != 1:
         raise ValueError("Weight input columns and imatrix dimensions must match")
+    # Weight each input column's error by its measured activation energy.
     return float(np.dot(second_moments, column_squared_error))
 
 
@@ -59,6 +61,7 @@ def column_squared_error(original, quantized, dequantize, rows_per_batch=256):
         raise ValueError(f"Weight shapes do not match for {original.name}")
     n_inputs, n_outputs = map(int, original.shape)
     result = np.zeros(n_inputs, dtype=np.float64)
+    # Dequantize in batches to bound the temporary memory needed.
     for start in range(0, n_outputs, rows_per_batch):
         end = min(start + rows_per_batch, n_outputs)
         source = dequantize(original.data[start:end], original.tensor_type).reshape(end - start, n_inputs)
@@ -138,6 +141,7 @@ def write_concentration(frame, folder):
 def calculate_errors(args, gguf, vectors, models, provenance):
     output = args.output / "activation_weighted_errors.csv"
     manifest = args.output / "weight_error_provenance.json"
+    # Reuse the error table only when its inputs and saved hash match.
     if output.exists() and manifest.exists():
         saved = json.loads(manifest.read_text(encoding="utf-8"))
         if saved.get("inputs") == provenance and saved.get("csv_sha256") == sha256(output):

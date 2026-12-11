@@ -1,3 +1,6 @@
+# Check family sweep planning, quantization, and reporting.
+# Run with python -m pytest tests/test_family_sweep.py.
+
 import json
 
 import pandas as pd

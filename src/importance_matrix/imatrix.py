@@ -1,3 +1,5 @@
+# Build calibration text and collect importance matrices with llama-imatrix.
+# Run python -m src.importance_matrix.imatrix
 
 import os
 import shutil

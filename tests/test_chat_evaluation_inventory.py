@@ -1,3 +1,6 @@
+# Check discovery of existing and newly generated chat evaluation models.
+# Run with python -m pytest tests/test_chat_evaluation_inventory.py.
+
 import tempfile
 import unittest
 from pathlib import Path

@@ -1,3 +1,4 @@
+# Run with python -m pytest tests/test_legacy_chat_backend.py.
 """Offline checks: mock llama.cpp API; no models or network required."""
 import sys, types, importlib.util
 from pathlib import Path

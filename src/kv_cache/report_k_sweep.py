@@ -1,3 +1,4 @@
+# Run python -m src.kv_cache.report_k_sweep --help
 """
 Generate Task 27 long-context K/V isolation summary tables and graphs.
 

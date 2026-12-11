@@ -133,6 +133,7 @@ def load_sweeps(results):
         print(f'Verified {model}: 24 runs, {block_count} blocks, six local-error tables', flush=True)
     if any(len(p) != 1 for p in protocols.values()):
         raise ValueError('Evaluation protocol changes within a model sweep')
+    # Compare families only when they use the same evaluation protocol.
     if len(set.union(*protocols.values())) != 1:
         raise ValueError('Evaluation binaries, pipeline or text differ between model sweeps')
     if any(info['recipes'] != models['Llama']['recipes'] for info in models.values()):

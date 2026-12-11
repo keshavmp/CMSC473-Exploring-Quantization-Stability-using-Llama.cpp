@@ -1,3 +1,4 @@
+# Run python -m src.weight_sensitivity.sensitivity --help
 """Per-block quantization sensitivity: one block at Q2/Q4/Q6 on an otherwise Q8_0 model, scored with KL.
 """
 import argparse
@@ -30,6 +31,7 @@ def verify(model: Path, level: str, block: int) -> None:
         expected = level.upper() if int(m[1]) == block else "Q8_0"
         if t.tensor_type.name != expected:
             wrong.append((t.name, t.tensor_type.name, expected))
+    # Release the GGUF mapping before the runner tries to delete the model.
     del reader
     gc.collect()                           
     if wrong:

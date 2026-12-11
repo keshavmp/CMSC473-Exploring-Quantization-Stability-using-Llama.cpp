@@ -1,3 +1,4 @@
+# Run python -m src.importance_matrix.imatrix_analysis --help
 """Export existing imatrix statistics, or collect a controlled model/domain sweep."""
 
 import argparse
@@ -43,6 +44,7 @@ def parse_statistics(text):
         elif kind and "|" in line:
             cells = [cell.strip() for cell in line.split("|")]
             if cells[0] == "Layer":
+                # Older llama-imatrix builds omit the L2 distance column.
                 legacy = "L2 Dist" not in line
                 columns = (["mean", "stddev", "skew", "kurtosis", "entropy_pct"]
                            if kind == "tensor" else [])
@@ -113,6 +115,7 @@ def collect(args, tool):
                 if saved.get("matrix_sha256") == digest(matrix):
                     print(f"Reuse {model.stem} / {text.stem}", flush=True)
                     continue
+            # Publish the matrix only after llama-imatrix finishes successfully.
             temporary = matrix.with_suffix(".partial.gguf")
             command = [tool, "-m", model, "-f", text, "-o", temporary,
                        "--chunks", args.chunks, "-c", args.context, "-b", args.context,

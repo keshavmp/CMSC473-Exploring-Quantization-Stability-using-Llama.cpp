@@ -1,3 +1,4 @@
+# Run python -m src.importance_matrix.legacy_chat_evaluation.evaluate --help
 """Measure actual generative task scores per GGUF, one model at a time.
 
 For a quick test use --limit 1 --models uniform-q4 --max-new-tokens 64.

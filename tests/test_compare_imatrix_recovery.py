@@ -1,3 +1,6 @@
+# Check matched controls and pooling across model families.
+# Run with python -m pytest tests/test_compare_imatrix_recovery.py.
+
 import numpy as np
 import pandas as pd
 import pytest

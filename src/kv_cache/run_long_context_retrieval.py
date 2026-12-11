@@ -1,3 +1,5 @@
+# Run retrieval tests with different llama-server KV-cache precisions.
+# Run python -m src.kv_cache.run_long_context_retrieval --help
 
 import argparse
 import json
@@ -20,27 +22,14 @@ except ModuleNotFoundError:
 
 
 # ============================================================
-# 1. CONFIGURATION 
+# 1. CONFIGURATION
 # ============================================================
-
-cfg = Config()
-
-MODEL = str(
-    cfg.models_dir / "Llama-3.2-1B-Instruct-Q2_K.gguf"
-)
-
-SERVER = str(cfg.llama_server)
-BASE_URL = cfg.base_url.rstrip("/")
-PORT = int(cfg.port)
 
 TASK = "niah_single_1"
 
 STARTUP_TIMEOUT_SECONDS = 120
 REQUEST_TIMEOUT_SECONDS = 900
 GENERATION_RESERVE = 512
-
-OUTPUT_DIR = Path("results")
-OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def parse_args():
@@ -106,14 +95,14 @@ def parse_args():
 
 
 # ============================================================
-# 2. METRICS AND MEMORY HELPERS
+# 2. SERVER AND METRICS HELPERS
 # ============================================================
 
-def read_metrics():
+def read_metrics(base_url):
     """Read llama-server's Prometheus metrics, if available."""
     try:
         response = requests.get(
-            f"{BASE_URL}/metrics",
+            f"{base_url}/metrics",
             timeout=5,
         )
         response.raise_for_status()
@@ -161,28 +150,7 @@ def calculate_metric_deltas(before_text, after_text):
     return deltas
 
 
-def monitor_memory():
-    """Track peak RSS of the llama-server process."""
-    global peak_memory_mb
-
-    while (
-        server is not None
-        and server.poll() is None
-        and not stop_memory_monitor.is_set()
-    ):
-        try:
-            memory_mb = (
-                server_process.memory_info().rss / (1024 * 1024)
-            )
-            peak_memory_mb = max(peak_memory_mb, memory_mb)
-
-        except (psutil.NoSuchProcess, psutil.AccessDenied):
-            break
-
-        stop_memory_monitor.wait(0.1)
-
-
-def wait_for_server():
+def wait_for_server(server, base_url):
     """Wait until the server responds to its models endpoint."""
     deadline = time.monotonic() + STARTUP_TIMEOUT_SECONDS
 
@@ -196,7 +164,7 @@ def wait_for_server():
 
         try:
             response = requests.get(
-                f"{BASE_URL}/v1/models",
+                f"{base_url}/v1/models",
                 timeout=2,
             )
 
@@ -214,302 +182,350 @@ def wait_for_server():
     )
 
 
-# ============================================================
-# 3. VALIDATE SETUP
-# ============================================================
+def build_server_command(
+    server_binary, model, *, port, context_size, gpu_layers, k_type, v_type,
+):
+    """Build the llama-server arguments for this cache configuration."""
+    return [
+        server_binary,
+        "-m", model,
+        "--port", str(port),
+        "--ctx-size", str(context_size),
+        "--parallel", "1",
+        "--n-gpu-layers", str(gpu_layers),
+        "--cache-type-k", k_type,
+        "--cache-type-v", v_type,
+        "--metrics",
+    ]
 
-args = parse_args()
 
-k_type = args.k_type
-v_type = args.v_type
-context_limit = args.context
-sample_limit = args.limit
-gpu_layers = args.gpu_layers
+def summarize_evaluation(before_text, after_text, evaluation_results):
+    """Prepare the statistics and keep sample records for their own file."""
+    evaluation_summary = None
+    sample_records = None
 
-# This assignment is important: the CLI setting must reach
-# the actual llama-server command.
-GPU_LAYERS = gpu_layers
+    if isinstance(evaluation_results, dict):
+        evaluation_summary = dict(evaluation_results)
+        sample_records = evaluation_summary.pop("samples", None)
 
-server_context = context_limit + GENERATION_RESERVE
+    return {
+        "metrics_before": parse_metrics(before_text),
+        "metrics_after": parse_metrics(after_text),
+        "metric_deltas": calculate_metric_deltas(
+            before_text,
+            after_text,
+        ),
+        "evaluation": evaluation_summary,
+    }, sample_records
 
-if not Path(MODEL).is_file():
-    raise FileNotFoundError(f"Model file not found: {MODEL}")
 
-if not Path(SERVER).is_file():
-    raise FileNotFoundError(
-        f"llama-server binary not found: {SERVER}"
+def main() -> None:
+    args = parse_args()
+    cfg = Config()
+
+    model = str(
+        cfg.models_dir / "Llama-3.2-1B-Instruct-Q2_K.gguf"
     )
 
-print("\nExperiment configuration")
-print(f"Model: {MODEL}")
-print(f"Task: {TASK}")
-print(f"K cache: {k_type}")
-print(f"V cache: {v_type}")
-print(f"Target input length: {context_limit}")
-print(f"Server context capacity: {server_context}")
-print(f"Sample limit: {sample_limit}")
-print(f"GPU layers requested: {GPU_LAYERS}")
-print(
-    "Backend: CPU-only"
-    if GPU_LAYERS == 0
-    else "Backend: Metal offloading requested; verify startup logs"
-)
+    server_binary = str(cfg.llama_server)
+    base_url = cfg.base_url.rstrip("/")
+    port = int(cfg.port)
 
-# Do not accidentally connect to or interfere with another server.
-with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-    if sock.connect_ex(("127.0.0.1", PORT)) == 0:
-        raise RuntimeError(
-            f"Port {PORT} is already in use. "
-            "Stop the existing server before running this experiment."
+    output_dir = Path("results")
+
+    k_type = args.k_type
+    v_type = args.v_type
+    context_limit = args.context
+    sample_limit = args.limit
+    gpu_layers = args.gpu_layers
+
+    server_context = context_limit + GENERATION_RESERVE
+
+    if not Path(model).is_file():
+        raise FileNotFoundError(f"Model file not found: {model}")
+
+    if not Path(server_binary).is_file():
+        raise FileNotFoundError(
+            f"llama-server binary not found: {server_binary}"
         )
 
-
-# ============================================================
-# 4. START SERVER AND EVALUATE
-# ============================================================
-
-server_command = [
-    SERVER,
-    "-m", MODEL,
-    "--port", str(PORT),
-    "--ctx-size", str(server_context),
-    "--parallel", "1",
-    "--n-gpu-layers", str(GPU_LAYERS),
-    "--cache-type-k", k_type,
-    "--cache-type-v", v_type,
-    "--metrics",
-]
-
-server = None
-server_process = None
-memory_thread = None
-
-baseline_rss_mb = None
-peak_memory_mb = 0.0
-stop_memory_monitor = threading.Event()
-
-started_at = datetime.now().astimezone().isoformat()
-experiment_start = time.monotonic()
-
-metrics_before = None
-metrics_after = None
-evaluation_results = None
-evaluation_error = None
-server_exit_code = None
-evaluation_seconds = None
-
-try:
-    print("\nStarting llama-server...")
-    print("Command:", " ".join(server_command))
-    print("Server logs are enabled for debugging.")
-
-    # Keep server logs visible so startup errors and Metal offloading
-    # can be verified directly.
-    server = subprocess.Popen(server_command)
-    server_process = psutil.Process(server.pid)
-
-    print("Waiting for server...")
-    wait_for_server()
-    print("Server is ready.")
-
-    baseline_rss_mb = (
-        server_process.memory_info().rss / (1024 * 1024)
-    )
-    peak_memory_mb = baseline_rss_mb
-
-    memory_thread = threading.Thread(
-        target=monitor_memory,
-        daemon=True,
-    )
-    memory_thread.start()
-
-    metrics_before = read_metrics()
-
-    print(f"\nRunning {TASK}...")
+    print("\nExperiment configuration")
+    print(f"Model: {model}")
+    print(f"Task: {TASK}")
+    print(f"K cache: {k_type}")
+    print(f"V cache: {v_type}")
+    print(f"Target input length: {context_limit}")
+    print(f"Server context capacity: {server_context}")
+    print(f"Sample limit: {sample_limit}")
+    print(f"GPU layers requested: {gpu_layers}")
     print(
-        f"Requested sequence length: {context_limit}; "
-        f"sample limit: {sample_limit}"
-    )
-    print(f"HTTP request timeout: {REQUEST_TIMEOUT_SECONDS} seconds")
-
-    evaluation_start = time.monotonic()
-
-    evaluation_results = lm_eval.simple_evaluate(
-        model="gguf",
-        model_args=(
-            f"base_url={BASE_URL},"
-            f"timeout={REQUEST_TIMEOUT_SECONDS},"
-        ),
-        tasks=[TASK],
-        num_fewshot=0,
-        batch_size=1,
-        limit=sample_limit,
-        log_samples=True,
-        metadata={
-            "max_seq_lengths": [context_limit],
-            "tokenizer": "Qwen/Qwen3-0.6B",
-        },
+        "Backend: CPU-only"
+        if gpu_layers == 0
+        else "Backend: Metal offloading requested; verify startup logs"
     )
 
-    evaluation_seconds = time.monotonic() - evaluation_start
-    print(f"Evaluation finished in {evaluation_seconds:.2f} seconds.")
-
-except Exception as exc:
-    evaluation_error = f"{type(exc).__name__}: {exc}"
-    print(f"\nExperiment failed: {evaluation_error}")
-    traceback.print_exc()
-
-finally:
-    # Capture metrics before stopping the server.
-    metrics_after = read_metrics()
-
-    stop_memory_monitor.set()
-
-    if memory_thread is not None:
-        memory_thread.join(timeout=2)
-
-    if server is not None and server.poll() is None:
-        print("\nStopping llama-server...")
-        server.terminate()
-
-        try:
-            server.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            print("Server did not terminate; killing it.")
-            server.kill()
-            server.wait()
-
-    if server is not None:
-        server_exit_code = server.returncode
-
-    print("Server cleanup complete.")
+    # Do not accidentally connect to or interfere with another server.
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        if sock.connect_ex(("127.0.0.1", port)) == 0:
+            raise RuntimeError(
+                f"Port {port} is already in use. "
+                "Stop the existing server before running this experiment."
+            )
 
 
-# ============================================================
-# 5. SAVE RESULTS
-# ============================================================
+    # ============================================================
+    # 3. START SERVER AND EVALUATE
+    # ============================================================
 
-elapsed_seconds = time.monotonic() - experiment_start
-
-evaluation_summary = None
-sample_records = None
-
-if isinstance(evaluation_results, dict):
-    evaluation_summary = dict(evaluation_results)
-    sample_records = evaluation_summary.pop("samples", None)
-
-if args.output:
-    output_path = Path(args.output)
-    samples_dir = output_path.parent / "samples"
-else:
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    filename = (
-        f"task15_{TASK}_k-{k_type}_v-{v_type}_"
-        f"ctx-{context_limit}_gpu-{GPU_LAYERS}_{timestamp}.json"
-    )
-    output_path = (
-        OUTPUT_DIR
-        / "task15_long_context_results"
-        / "statistics"
-        / filename
+    server_command = build_server_command(
+        server_binary, model, port=port, context_size=server_context,
+        gpu_layers=gpu_layers, k_type=k_type, v_type=v_type,
     )
 
-    samples_dir = (
-        OUTPUT_DIR
-        / "task15_long_context_results"
-        / "samples"
+    server = None
+    server_process = None
+    memory_thread = None
+
+    baseline_rss_mb = None
+    peak_memory_mb = 0.0
+    stop_memory_monitor = threading.Event()
+
+
+    def monitor_memory():
+        """Track peak RSS of the llama-server process."""
+        nonlocal peak_memory_mb
+
+        while (
+            server is not None
+            and server.poll() is None
+            and not stop_memory_monitor.is_set()
+        ):
+            try:
+                memory_mb = (
+                    server_process.memory_info().rss / (1024 * 1024)
+                )
+                peak_memory_mb = max(peak_memory_mb, memory_mb)
+
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                break
+
+            stop_memory_monitor.wait(0.1)
+
+    started_at = datetime.now().astimezone().isoformat()
+    experiment_start = time.monotonic()
+
+    metrics_before = None
+    metrics_after = None
+    evaluation_results = None
+    evaluation_error = None
+    server_exit_code = None
+    evaluation_seconds = None
+
+    try:
+        print("\nStarting llama-server...")
+        print("Command:", " ".join(server_command))
+        print("Server logs are enabled for debugging.")
+
+        # Keep server logs visible so startup errors and Metal offloading
+        # can be verified directly.
+        server = subprocess.Popen(server_command)
+        server_process = psutil.Process(server.pid)
+
+        print("Waiting for server...")
+        wait_for_server(server, base_url)
+        print("Server is ready.")
+
+        baseline_rss_mb = (
+            server_process.memory_info().rss / (1024 * 1024)
+        )
+        peak_memory_mb = baseline_rss_mb
+
+        memory_thread = threading.Thread(
+            target=monitor_memory,
+            daemon=True,
+        )
+        memory_thread.start()
+
+        metrics_before = read_metrics(base_url)
+
+        print(f"\nRunning {TASK}...")
+        print(
+            f"Requested sequence length: {context_limit}; "
+            f"sample limit: {sample_limit}"
+        )
+        print(f"HTTP request timeout: {REQUEST_TIMEOUT_SECONDS} seconds")
+
+        evaluation_start = time.monotonic()
+
+        evaluation_results = lm_eval.simple_evaluate(
+            model="gguf",
+            model_args=(
+                f"base_url={base_url},"
+                f"timeout={REQUEST_TIMEOUT_SECONDS},"
+            ),
+            tasks=[TASK],
+            num_fewshot=0,
+            batch_size=1,
+            limit=sample_limit,
+            log_samples=True,
+            metadata={
+                "max_seq_lengths": [context_limit],
+                "tokenizer": "Qwen/Qwen3-0.6B",
+            },
+        )
+
+        evaluation_seconds = time.monotonic() - evaluation_start
+        print(f"Evaluation finished in {evaluation_seconds:.2f} seconds.")
+
+    except Exception as exc:
+        evaluation_error = f"{type(exc).__name__}: {exc}"
+        print(f"\nExperiment failed: {evaluation_error}")
+        traceback.print_exc()
+
+    finally:
+        # Capture metrics before stopping the server.
+        metrics_after = read_metrics(base_url)
+
+        stop_memory_monitor.set()
+
+        if memory_thread is not None:
+            memory_thread.join(timeout=2)
+
+        if server is not None and server.poll() is None:
+            print("\nStopping llama-server...")
+            server.terminate()
+
+            try:
+                server.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                print("Server did not terminate; killing it.")
+                server.kill()
+                server.wait()
+
+        if server is not None:
+            server_exit_code = server.returncode
+
+        print("Server cleanup complete.")
+
+
+    # ============================================================
+    # 4. SAVE RESULTS
+    # ============================================================
+
+    elapsed_seconds = time.monotonic() - experiment_start
+
+    summary, sample_records = summarize_evaluation(
+        metrics_before, metrics_after, evaluation_results,
     )
 
-sample_output_path = None
+    if args.output:
+        output_path = Path(args.output)
+        samples_dir = output_path.parent / "samples"
+    else:
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = (
+            f"task15_{TASK}_k-{k_type}_v-{v_type}_"
+            f"ctx-{context_limit}_gpu-{gpu_layers}_{timestamp}.json"
+        )
+        output_path = (
+            output_dir
+            / "task15_long_context_results"
+            / "statistics"
+            / filename
+        )
 
-if sample_records is not None:
-    samples_dir.mkdir(parents=True, exist_ok=True)
-    sample_output_path = samples_dir / output_path.name
+        samples_dir = (
+            output_dir
+            / "task15_long_context_results"
+            / "samples"
+        )
 
-    sample_payload = {
+    sample_output_path = None
+
+    if sample_records is not None:
+        samples_dir.mkdir(parents=True, exist_ok=True)
+        sample_output_path = samples_dir / output_path.name
+
+        sample_payload = {
+            "started_at": started_at,
+            "task": TASK,
+            "model": model,
+            "weight_quant": "Q2_K",
+            "k_type": k_type,
+            "v_type": v_type,
+            "target_input_length": context_limit,
+            "sample_limit": sample_limit,
+            "gpu_layers_requested": gpu_layers,
+            "samples": sample_records,
+        }
+
+        with sample_output_path.open("w", encoding="utf-8") as file:
+            json.dump(sample_payload, file, indent=2, default=str)
+
+    result = {
         "started_at": started_at,
+        "model": model,
         "task": TASK,
-        "model": MODEL,
         "weight_quant": "Q2_K",
         "k_type": k_type,
         "v_type": v_type,
         "target_input_length": context_limit,
+        "server_context_capacity": server_context,
+        "generation_reserve": GENERATION_RESERVE,
         "sample_limit": sample_limit,
-        "gpu_layers_requested": GPU_LAYERS,
-        "samples": sample_records,
+        "gpu_layers_requested": gpu_layers,
+        "backend": (
+            "cpu"
+            if gpu_layers == 0
+            else "metal_offload_requested_verify_server_logs"
+        ),
+        "baseline_server_rss_mb": baseline_rss_mb,
+        "peak_server_rss_mb": peak_memory_mb,
+        "server_rss_increase_mb": (
+            peak_memory_mb - baseline_rss_mb
+            if baseline_rss_mb is not None
+            else None
+        ),
+        "elapsed_seconds": elapsed_seconds,
+        "evaluation_seconds": evaluation_seconds,
+        **summary,
+        "sample_results_file": (
+            str(sample_output_path)
+            if sample_output_path is not None
+            else None
+        ),
+        "error": evaluation_error,
+        "server_exit_code": server_exit_code,
     }
 
-    with sample_output_path.open("w", encoding="utf-8") as file:
-        json.dump(sample_payload, file, indent=2, default=str)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
 
-result = {
-    "started_at": started_at,
-    "model": MODEL,
-    "task": TASK,
-    "weight_quant": "Q2_K",
-    "k_type": k_type,
-    "v_type": v_type,
-    "target_input_length": context_limit,
-    "server_context_capacity": server_context,
-    "generation_reserve": GENERATION_RESERVE,
-    "sample_limit": sample_limit,
-    "gpu_layers_requested": GPU_LAYERS,
-    "backend": (
-        "cpu"
-        if GPU_LAYERS == 0
-        else "metal_offload_requested_verify_server_logs"
-    ),
-    "baseline_server_rss_mb": baseline_rss_mb,
-    "peak_server_rss_mb": peak_memory_mb,
-    "server_rss_increase_mb": (
-        peak_memory_mb - baseline_rss_mb
-        if baseline_rss_mb is not None
-        else None
-    ),
-    "elapsed_seconds": elapsed_seconds,
-    "evaluation_seconds": evaluation_seconds,
-    "metrics_before": parse_metrics(metrics_before),
-    "metrics_after": parse_metrics(metrics_after),
-    "metric_deltas": calculate_metric_deltas(
-        metrics_before,
-        metrics_after,
-    ),
-    "evaluation": evaluation_summary,
-    "sample_results_file": (
-        str(sample_output_path)
-        if sample_output_path is not None
-        else None
-    ),
-    "error": evaluation_error,
-    "server_exit_code": server_exit_code,
-}
+    with output_path.open("w", encoding="utf-8") as file:
+        json.dump(result, file, indent=2, default=str)
 
-output_path.parent.mkdir(parents=True, exist_ok=True)
+    print(f"\nStatistics saved to: {output_path}")
 
-with output_path.open("w", encoding="utf-8") as file:
-    json.dump(result, file, indent=2, default=str)
+    if sample_output_path is not None:
+        print(f"Sample results saved to: {sample_output_path}")
+    elif evaluation_results is not None:
+        print("Warning: no sample records were returned to save separately.")
 
-print(f"\nStatistics saved to: {output_path}")
+    if evaluation_error:
+        raise RuntimeError(
+            "The experiment did not complete successfully. "
+            f"See the saved statistics JSON: {output_path}"
+        )
 
-if sample_output_path is not None:
-    print(f"Sample results saved to: {sample_output_path}")
-elif evaluation_results is not None:
-    print("Warning: no sample records were returned to save separately.")
-
-if evaluation_error:
-    raise RuntimeError(
-        "The experiment did not complete successfully. "
-        f"See the saved statistics JSON: {output_path}"
+    print("\nEvaluation summary:")
+    print(
+        json.dumps(
+            (summary["evaluation"] or {}).get("results", {}),
+            indent=2,
+            default=str,
+        )
     )
-
-print("\nEvaluation summary:")
-print(
-    json.dumps(
-        (evaluation_summary or {}).get("results", {}),
-        indent=2,
-        default=str,
-    )
-)
-print(f"Peak server RSS: {peak_memory_mb:.2f} MB")
+    print(f"Peak server RSS: {peak_memory_mb:.2f} MB")
 
 
+if __name__ == "__main__":
+    main()

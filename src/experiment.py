@@ -1,3 +1,6 @@
+# Run benchmarks and optional KL measurements for each model.
+# Pass a list of Config objects to run_experiments().
+
 import json
 from dataclasses import asdict
 from pathlib import Path
@@ -11,6 +14,7 @@ from src.server import start_server, stop_server
 def run_experiment(config: Config) -> Path:
     """Start the server for one config, run the evaluation, stop the server."""
     config.run_dir.mkdir(parents=True, exist_ok=True)
+    # Clear old results so a failed rerun cannot look complete.
     for filename in ("metrics.json", "samples.json", "metadata.json", "kl.json"):
         (config.run_dir / filename).unlink(missing_ok=True)
     (config.run_dir / "config.json").write_text(
@@ -28,6 +32,7 @@ def run_experiment(config: Config) -> Path:
         output = evaluate_model(config)
     finally:
         stop_server(process, log)
+    # Free the server's model memory before starting llama-perplexity.
     if config.kl_enabled:
         evaluate_kl(config)
     return output

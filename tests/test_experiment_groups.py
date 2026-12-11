@@ -1,3 +1,6 @@
+# Check how experiment folders organize runs and reports.
+# Run with python -m pytest tests/test_experiment_groups.py.
+
 import json
 
 import pandas as pd
