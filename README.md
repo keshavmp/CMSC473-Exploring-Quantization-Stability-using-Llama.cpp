@@ -11,10 +11,14 @@ For our CMSC 473 project, we used `llama.cpp` to test two things:
   model can reuse it while generating an answer.
 
 ## Demo and findings
-
-[Watch the 25-second demo](media/473demo.mp4). Three versions of the same
+Three versions of the same
 model answer a math question. One is the original, one is compressed, and one
 is compressed using math examples as a guide.
+
+[![Watch the demo]](https://youtu.be/ws1peoJMpq0)
+
+> Click the image above or [watch here on YouTube](https://youtu.be/ws1peoJMpq0).
+
 
 Read the [Findings](docs/findings.md) for the condensed report, figures, and
 links to the saved measurements.
