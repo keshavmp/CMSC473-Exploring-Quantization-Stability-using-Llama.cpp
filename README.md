@@ -11,18 +11,17 @@ For our CMSC 473 project, we used `llama.cpp` to test two things:
   model can reuse it while generating an answer.
 
 ## Demo and findings
-Three versions of the same
-model answer a math question. One is the original, one is compressed, and one
-is compressed using math examples as a guide.
 
-[![Watch the demo]](https://youtu.be/ws1peoJMpq0)
+Three versions of the same model answer a math question: the original model,
+a compressed version, and a version compressed using math examples as a guide.
 
-> Click the image above or [watch here on YouTube](https://youtu.be/ws1peoJMpq0).
+[![Watch the demo on YouTube](https://img.youtube.com/vi/ws1peoJMpq0/hqdefault.jpg)](https://youtu.be/ws1peoJMpq0)
 
+[Watch the demo on YouTube](https://youtu.be/ws1peoJMpq0)
 
-Read the [Findings](docs/findings.md) for the condensed report, figures, and
-links to the saved measurements.
+### [Read the findings](docs/findings.md)
 
+See the condensed report, figures, and links to the saved measurements.
 ## Setup
 
 ### Set up Python
