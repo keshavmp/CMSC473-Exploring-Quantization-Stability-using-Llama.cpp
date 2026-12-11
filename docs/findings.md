@@ -1,56 +1,43 @@
 # Findings
 
-## Smaller weights can change the answers
+Quantization makes language models easier to run locally by storing their weights and cached values at lower precision. We used `llama.cpp` to study how weight compression affects model quality, whether calibration examples help preserve it, and which layers are most sensitive to compression.
 
-In the original Llama 3.2 1B sweep, the 16-bit model (BF16) took about
-2,365 MiB. The Q4 version took 671 MiB, a **72% reduction**. On the same
-1,000 GSM8K math questions, its score fell from **20.2% to 15.8%**. In the
-three-model sweep below, math and instruction-following scores fell more
-sharply at the lowest precision than sentence-completion scores did.
-[Original Llama sweep](../results/weight_quantization/Pure_Sweep/summary.csv) · [Three-model findings](../results/weight_quantization/family_sweep_analysis/FINDINGS.md)
+## 1. The cost of lower-precision weights depends on the task
 
-![Mean scores across the three model families. Math and instruction-following scores fall sharply at Q2.](../media/weight-accuracy-by-task.png)
+We compared six weight presets from Q2 to Q8 across Llama, Gemma, and Qwen. Q4 cut model file sizes by **67–72%** across the three checkpoints. For Llama 3.2 1B, the file shrank from **2,365 MiB to 671 MiB**, while accuracy on 1,000 GSM8K math questions fell from **20.2% to 15.8%**. At Q2, math and instruction-following scores fell more sharply than sentence-completion scores on average.
 
-## Example prompts can help guide compression
+![Average scores across Llama, Gemma, and Qwen. Math and instruction following decline more sharply at Q2 than sentence completion.](../media/weight-accuracy-by-task.png)
 
-An **importance matrix** (imatrix) uses example prompts to guide how
-`llama.cpp` rounds the weights. In a separate Llama test using the Q3_K_M
-recipe, math examples raised the GSM8K score from **14.5% to 19.9%** at
-the same precision. We also tested whether the imatrix could tell us which
-weight blocks to protect. In the chart, the red dot is **block 1**.
-Compressing it changed the model's predictions the most at Q2, Q4, and Q6.
-Other blocks had higher imatrix-based error scores.
-[Calibration scores](../results/imatrix%20recovery/imatrix_recovery_tables/benchmark_by_task.csv) · [Block measurements](../results/weight_sensitivity/Block_Sensitivity_Differences/block_sensitivity.csv)
+In a separate Llama test, we held the cache at full precision and varied weight precision and input length. On a task that asked the model to retrieve the right value among similar keys, Q4 fell **5 percentage points behind BF16 at 4K tokens** and **40 points behind at 32K**. The 32K result comes from ten questions.
 
-![Imatrix-based error versus measured prediction changes at Q2, Q4, and Q6. Block 1 is highlighted in red and has the largest measured change in all three panels.](../media/imatrix-vs-block-sensitivity.png)
+[Original Llama sweep](../results/weight_quantization/Pure_Sweep/summary.csv) · [Three-model sweep](../results/weight_quantization/family_sweep_analysis/FINDINGS.md) · [Long-input weight study](../results/weight_quantization/Llama_Long_Context/findings/LONG_CONTEXT_FINDINGS.md)
 
-## Long inputs can expose differences in the KV cache
+## 2. The importance matrix helped on math and missed the most sensitive block
 
-We asked the same Llama model to find information in inputs of different
-lengths. At about 16,000 tokens, the **F16 and Q8_0 caches scored 98%** and
-the **Q4_0 cache scored 90%** on 50 retrieval questions per setting. This
-study changed cache precision while keeping the weights fixed. In a
-separate study that varied weight precision, the gap between BF16 and
-Q4 widened with input length on one retrieval task.
-[Cache results](../results/kv_cache/task15_long_context_results/statistics/task15_long_context_summary.csv) · [Long-input weight findings](../results/weight_quantization/Llama_Long_Context/findings/LONG_CONTEXT_FINDINGS.md)
+The importance matrix (imatrix) measures how active different parts of the model are on example prompts. `llama.cpp` uses those measurements to guide how it rounds the weights during quantization.
 
-![Line chart of retrieval scores at 4K, 8K, and 16K tokens for F16, Q8_0, and Q4_0. At 16K, F16 and Q8_0 score 98%, and Q4_0 scores 90%.](../media/kv-cache-retrieval.png)
+### Which blocks were most sensitive?
 
-## Sensitive layers depend on what we compress
+We lowered the weight precision of one Llama block at a time and measured how much the model’s next-token probabilities changed. **Block 1** caused the largest change at Q2, Q4, and Q6. Several other blocks had higher imatrix-based error scores.
 
-The layer-by-layer tests found that the most sensitive weight blocks and
-KV-cache layers only partly overlapped. In the heatmap, red marks layers
-whose next-token predictions changed more than the average for that
-column. Each column is a different workload and compression target.
-[Layer rankings](../results/kv_layer_sensitivity/task31_kv_layer_sensitivity/aggregated/layer_rankings.csv) · [Weight and KV comparison](../results/analysis/task35_weight_kv_comparison/comparison_statistics.csv)
+![Imatrix-based error versus measured prediction changes at Q2, Q4, and Q6. Block 1 is highlighted in red.](../media/imatrix-vs-block-sensitivity.png)
 
-![Q4 sensitivity heatmap for weights and the key and value caches. The layers with the largest prediction changes differ across columns.](../media/weight-vs-kv-sensitivity.png)
+### Did calibration improve accuracy?
 
-## Saved data and verification
+We compared versions of the same Llama checkpoint compressed with and without an imatrix using the same Q3_K_M preset. With math examples as calibration data, GSM8K accuracy rose from **14.5% to 19.9%**, a gain of **5.4 percentage points**. Results varied by benchmark and calibration data.
 
-Use the [raw pure sweep](../results/weight_quantization/Pure_Sweep/) and
-[published summary tables](../results/weight_quantization/published/README.md).
-Verify existing tables with `python -m src.analysis.published_results`.
+[Block sensitivity measurements](../results/weight_sensitivity/Block_Sensitivity_Differences/block_sensitivity.csv) · [Calibration scores](../results/imatrix%20recovery/imatrix_recovery_tables/benchmark_by_task.csv)
 
-The imatrix exporter and weight reconstruction command create the numerical
-inputs for local analyses. See the [repository guide](../README.md) for setup.
+## 3. Weights and the KV cache are sensitive in different layers
+
+The KV cache stores keys and values from earlier tokens so the model can reuse them as it generates a response. We lowered the precision of keys or values one layer at a time and compared the changes in next-token probabilities with those from weight compression. The most sensitive layers **only partly overlapped**. Block 1 stood out for weight compression, while layer 3 was among the most sensitive for key-cache compression.
+
+![Q4 sensitivity by layer for weights and the key and value caches. Red marks larger-than-average prediction changes within each column.](../media/weight-vs-kv-sensitivity.png)
+
+In a separate whole-cache test with weights held fixed, the **F16 and Q8_0 caches scored 98%** on single-fact retrieval at 16K tokens. The **Q4_0 cache scored 90%**. Each setting used 50 questions.
+
+[Layer rankings](../results/kv_layer_sensitivity/task31_kv_layer_sensitivity/aggregated/layer_rankings.csv) · [Weight and cache comparison](../results/analysis/task35_weight_kv_comparison/comparison_statistics.csv) · [Whole-cache retrieval results](../results/kv_cache/task15_long_context_results/statistics/task15_long_context_summary.csv)
+
+## Scope and verification
+
+The weight sweep covered three small checkpoints. The long-input, calibration, and layer sensitivity experiments focused on Llama 3.2 1B, so the layer rankings apply to that checkpoint under the tested settings.
