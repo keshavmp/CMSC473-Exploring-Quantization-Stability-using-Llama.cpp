@@ -1,3 +1,6 @@
 # Preserve the bytes used by the recovery publication's SHA256 checks.
 results/importance_matrix/published/*.csv text eol=lf
 src/analysis/report_imatrix_recovery.py text eol=lf
+
+# Keep llama.cpp patch context in Git's patch format.
+src/kv_layer_sensitivity/**/*.patch text eol=lf

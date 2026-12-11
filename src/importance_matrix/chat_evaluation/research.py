@@ -235,7 +235,7 @@ def compare(out: Path, scores: Path):
         df.loc[i,'pareto']=not bool(dominated)
     df.to_csv(out/'quality_size_comparison.csv',index=False)
     write_report(out/'MODEL_COMPARISON.md','Mixed vs uniform quantization',[
-        f'Measured models: {len(df)}; non-dominated on quality/size: {len(frontier)}.',
+        f'Measured models: {len(df)}; non-dominated on quality/size: {df["pareto"].sum()}.',
         'Only include benchmark scores produced with matched evaluation tasks, dataset versions, prompts and metric definitions. This comparison uses simple mean of the three scores; report per-task outcomes separately. KL, if supplied, is not incorporated in the frontier.'
     ])
     print('Wrote quality-size comparison table')

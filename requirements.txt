@@ -13,3 +13,4 @@ immutabledict
 pytest
 pandas
 scipy
+psutil

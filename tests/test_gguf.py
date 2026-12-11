@@ -42,12 +42,13 @@ def test_get_result_flags_greedy_and_non_greedy_choices():
     assert get_result(make_payload(greedy=False), context_length=8)[1] is False
 
 
-@patch.object(GGUFLM, "gguf_completion")
-def test_loglikelihood_returns_greedy_pairs(mock_complete):
-    mock_complete.return_value = {"choices": [{"logprobs": make_payload()}]}
-    request = SimpleNamespace(args=("abcdefgh", "zz"))
-
-    assert make_lm().loglikelihood([request], disable_tqdm=True) == [(-3.0, True)]
+def test_loglikelihood_rejects_requests_without_calling_the_server():
+    request = SimpleNamespace(args=("prompt", " answer"))
+    with make_lm() as model, patch.object(model, "gguf_completion") as complete:
+        assert model.loglikelihood([], disable_tqdm=True) == []
+        with pytest.raises(RuntimeError, match="loglikelihood"):
+            model.loglikelihood([request], disable_tqdm=True)
+        complete.assert_not_called()
 
 
 @patch.object(GGUFLM, "gguf_completion")
@@ -69,19 +70,10 @@ def test_gguf_completion_raises_after_all_retries_fail(mock_post, _sleep):
     assert mock_post.call_count == 2
 
 
-@patch("src.gguf.requests.Session.post")
-def test_choice_scoring_uses_pre_sampling_answer_probability(post):
-    payloads = [
-        {"tokens": [1, 2]}, {"tokens": [1, 2, 3, 4]},
-        {"completion_probabilities": [{"id": 3, "logprob": -2.0, "top_logprobs": [{"id": 8}]}]},
-        {"completion_probabilities": [{"id": 4, "logprob": -1.5, "top_logprobs": [{"id": 4}]}]},
-    ]
-    post.side_effect = [Mock(json=Mock(return_value=payload)) for payload in payloads]
-    model = GGUFLM(base_url="http://localhost:8080")
-    assert model.score_continuation("prompt", " answer") == (-3.5, False)
-    scoring = [call.kwargs["json"] for call in post.call_args_list[2:]]
-    assert [request["prompt"] for request in scoring] == [[1, 2], [1, 2, 3]]
-    assert all(request["post_sampling_probs"] is False for request in scoring)
+def test_forced_continuation_scoring_is_disabled():
+    with make_lm() as model:
+        with pytest.raises(NotImplementedError, match="not supported"):
+            model.score_continuation("prompt", " answer")
 
 
 def test_concurrent_generation_preserves_order_and_overlaps():
@@ -111,24 +103,14 @@ def test_workers_reuse_separate_sessions_and_close_them():
         return session
 
     with patch("src.gguf.requests.Session", side_effect=session_factory):
-        with GGUFLM(base_url="http://localhost:8080", request_workers=2) as model:
+        with GGUFLM(base_url="http://localhost:8080", request_workers=2, timeout=25) as model:
             requests = [SimpleNamespace(args=("prompt", {})) for _ in range(4)]
             assert model.generate_until(requests, disable_tqdm=True) == ["ok"] * 4
     assert len(sessions) == 2
     for session in sessions:
         assert session.post.call_count == 2
-        assert session.post.call_args.kwargs["timeout"] == (10, 300)
+        assert session.post.call_args.kwargs["timeout"] == (10, 25)
         session.close.assert_called_once()
-
-
-def test_missing_prompt_logprobs_are_only_probed_once():
-    with make_lm() as model:
-        model.gguf_completion = Mock(return_value={"choices": [{"logprobs": None}]})
-        model.score_continuation = Mock(return_value=(-2.0, True))
-        requests = [SimpleNamespace(args=("prompt", " answer")) for _ in range(3)]
-        assert model.loglikelihood(requests, disable_tqdm=True) == [(-2.0, True)] * 3
-        assert model.gguf_completion.call_count == 1
-        assert model.score_continuation.call_count == 3
 
 
 def test_concurrent_request_failure_is_propagated():

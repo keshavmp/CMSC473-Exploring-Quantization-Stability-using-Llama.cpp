@@ -1,5 +1,5 @@
 # Check calibration formatting and the llama-imatrix command.
-# Run with python -m pytest tests/test_imatrix.py.
+# Run with python -m pytest tests/importance_matrix/test_imatrix.py.
 
 from pathlib import Path
 from unittest.mock import patch

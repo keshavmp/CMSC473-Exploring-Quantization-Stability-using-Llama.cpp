@@ -1,5 +1,5 @@
 # Check activation-weighted reconstruction calculations.
-# Run with python -m pytest tests/test_weight_reconstruction.py.
+# Run with python -m pytest tests/importance_matrix/test_weight_reconstruction.py.
 
 from types import SimpleNamespace
 

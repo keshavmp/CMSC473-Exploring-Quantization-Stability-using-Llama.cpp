@@ -1,4 +1,4 @@
-# Run python -m src.importance_matrix.run_imatrix_comparison --help
+# Run python -m src.importance_matrix.imatrix_comparison --help
 """Controlled mixed Q4_K_M comparison: no imatrix versus code/math/chat imatrices."""
 import argparse
 from collections import Counter

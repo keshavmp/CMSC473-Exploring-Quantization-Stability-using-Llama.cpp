@@ -1,5 +1,5 @@
 # Check llama-imatrix table parsing and collection provenance.
-# Run with python -m pytest tests/test_imatrix_analysis.py.
+# Run with python -m pytest tests/importance_matrix/test_imatrix_analysis.py.
 
 import argparse
 import json

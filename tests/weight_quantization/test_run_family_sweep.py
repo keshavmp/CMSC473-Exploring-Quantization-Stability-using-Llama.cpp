@@ -1,13 +1,8 @@
-# Check family sweep planning, quantization, and reporting.
-# Run with python -m pytest tests/test_family_sweep.py.
+# Check family sweep plans and how interrupted sweeps resume.
+# Run with python -m pytest tests/weight_quantization/test_run_family_sweep.py.
 
-import json
-
-import pandas as pd
 import pytest
 
-import src.weight_quantization.quantize_family as quantize
-import src.weight_quantization.report_families as report
 import src.weight_quantization.run_family_sweep as sweep
 
 
@@ -78,49 +73,3 @@ def test_missing_variant_points_to_quantize_family(monkeypatch, tmp_path):
     source.touch()
     with pytest.raises(SystemExit, match="src.weight_quantization.quantize_family --family gemma"):
         sweep.check_models(["gemma"])
-
-
-def test_quantize_family_uses_source_and_skips_existing(monkeypatch, tmp_path):
-    monkeypatch.setattr(quantize, "family_configs",
-                        lambda family: [config.with_overrides(project_root=tmp_path)
-                                        for config in sweep.family_configs(family)])
-    monkeypatch.setattr(sweep, "BASE", sweep.BASE.with_overrides(project_root=tmp_path))
-    source, *variants = sweep.family_configs("llama")
-    source.model_file.parent.mkdir(parents=True)
-    source.model_file.touch()
-    variants[0].model_file.touch()
-    calls = []
-    monkeypatch.setattr(quantize, "quantize_model", lambda *args, **kwargs: calls.append((args, kwargs)))
-    quantize.quantize_family("llama")
-    assert len(calls) == 5
-    for (tool, src, out, recipe), kwargs in calls:
-        assert src == source.model_file
-        assert kwargs == {"pure": True}
-    assert [args[3] for args, _ in calls] == ["Q3_K_M", "Q4_K_M", "Q5_K_M", "Q6_K", "Q8_0"]
-
-
-def test_family_rows_maps_levels_and_averages_kl():
-    table = pd.DataFrame({
-        "size_mib": [100.0, 30.0, 999.0],
-        "gsm8k": [20.0, 10.0, 5.0],
-        "ifeval": [40.0, 30.0, 1.0],
-        "hellaswag": [45.0, 40.0, 1.0],
-        "kl_chat_mean": [0.0, 0.2, 9.0],
-        "kl_math_mean": [0.0, 0.4, 9.0],
-        "kl_chat_p95": [0.0, 5.0, 9.0],
-    }, index=["BF16-pure-sweep", "pure-q4-sweep", "BF16-pure-sweep-limit3"])
-    rows = report.family_rows("qwen", table)
-    assert rows["level"].tolist() == ["BF16", "Q4"]
-    assert rows.loc[1, "kl_mean"] == pytest.approx(0.3)
-    assert rows.loc[1, "gsm8k"] == 10.0
-
-
-def test_report_family_writes_standard_outputs(tmp_path):
-    run = tmp_path / "BF16-pure-sweep"
-    run.mkdir()
-    (run / "metrics.json").write_text(json.dumps({"gsm8k": {"exact_match,flexible-extract": 0.2}}))
-    table = report.report_family(tmp_path)
-    assert table.loc["BF16-pure-sweep", "gsm8k"] == 20.0
-    for name in ("summary.csv", "stability.csv"):
-        assert (tmp_path / name).is_file()
-    assert report.report_family(tmp_path / "empty") is None

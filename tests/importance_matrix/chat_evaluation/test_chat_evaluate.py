@@ -1,5 +1,5 @@
 # Check discovery of existing and newly generated chat evaluation models.
-# Run with python -m pytest tests/test_chat_evaluation_inventory.py.
+# Run with python -m pytest tests/importance_matrix/chat_evaluation/test_chat_evaluate.py.
 
 import tempfile
 import unittest

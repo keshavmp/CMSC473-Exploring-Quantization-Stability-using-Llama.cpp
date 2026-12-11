@@ -1,5 +1,5 @@
 # Check task-balanced precision statistics.
-# Run with python -m pytest tests/test_precision_statistics.py.
+# Run with python -m pytest tests/importance_matrix/test_precision_statistics.py.
 
 import pandas as pd
 import pytest

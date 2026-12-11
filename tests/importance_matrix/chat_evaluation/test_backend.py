@@ -1,4 +1,4 @@
-# Run with python -m pytest tests/test_chat_backend.py.
+# Run with python -m pytest tests/importance_matrix/chat_evaluation/test_backend.py.
 """Offline checks: mock llama.cpp API; no models or network required."""
 
 from src.importance_matrix.chat_evaluation.backend import GGUFGenerationLM

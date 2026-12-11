@@ -16,6 +16,7 @@ langdetect
 immutabledict
 pytest
 pandas
+scipy
 psutil
 wonderwords
 html2text
