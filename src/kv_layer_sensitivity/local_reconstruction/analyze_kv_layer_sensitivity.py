@@ -34,7 +34,7 @@ import argparse
 # Default directory containing the original and reconstructed
 # tensors when running the pilot experiment.
 DEFAULT_RESULTS_DIR = Path(
-    "results/task31_kv_layer_sensitivity/pilot"
+    "results/kv_layer_sensitivity/task31_kv_layer_sensitivity/pilot"
 )
 
 # The active results directory can be overridden through the

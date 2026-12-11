@@ -114,6 +114,7 @@ MODEL = (
 RESULTS_DIR = (
     PROJECT_ROOT
     / "results"
+    / "kv_layer_sensitivity"
     / "task31_kv_layer_sensitivity"
     / "kl"
 )

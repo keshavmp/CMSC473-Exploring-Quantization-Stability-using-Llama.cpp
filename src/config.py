@@ -10,6 +10,10 @@ from pathlib import Path
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+RESULT_GROUPS = (
+    "weight_quantization", "weight_sensitivity", "importance_matrix",
+    "kv_cache", "kv_layer_sensitivity", "analysis",
+)
 
 
 # Default to the Windows Release build or a sibling llama.cpp checkout.
@@ -79,8 +83,11 @@ class Config:
     kl_text_dir: Path | None = None  # None -> held-out chat/math/code text
     kl_context_size: int = 512
     kl_chunks: int = 2              # bounded reference size per domain
+    results_group: str | None = None  # study folder under results/
 
     def __post_init__(self) -> None:
+        if self.results_group is not None and self.results_group not in RESULT_GROUPS:
+            raise ValueError(f"Unknown results group: {self.results_group}")
         if self.request_workers < 1:
             raise ValueError("request_workers must be positive")
         if self.request_timeout <= 0:
@@ -101,6 +108,8 @@ class Config:
     @property
     def results_dir(self) -> Path:
         root = self.project_root / "results"
+        if self.results_group is not None:
+            root /= self.results_group
         return root / self.experiment if self.experiment is not None else root
 
     @property

@@ -12,7 +12,7 @@ Experiments (see README.md for setup):
     gsm8k  The pure sweep's GSM8K questions behind L tokens of essay padding (E3)
     kl     KL divergence from BF16 with a long window (E1), via src/kl.py
 
-Every run writes results/<experiment>/<run>/ with metrics.json (or
+Every run writes results/weight_quantization/<experiment>/<run>/ with metrics.json (or
 kl.json), samples.json, config.json, server.log, and stats.json holding time,
 throughput, prompt-cache, and memory measurements.
 """
@@ -48,6 +48,7 @@ LAYERS, KV_HEADS, HEAD_DIM = 16, 8, 64
 
 BASE = Config(
     project_root=PROJECT_ROOT,
+    results_group="weight_quantization",
     experiment=EXPERIMENT,
     gpu_layers="0",
     request_workers=1,         # CPU prefill is compute bound; parallel slots don't help

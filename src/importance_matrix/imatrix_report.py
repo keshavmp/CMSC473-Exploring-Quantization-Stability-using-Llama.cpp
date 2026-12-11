@@ -1,4 +1,4 @@
-# Run python -m src.importance_matrix.imatrix_report --input results/imatrix_analysis
+# Run python -m src.importance_matrix.imatrix_report --input results/importance_matrix/imatrix_analysis
 """Compare model and calibration-domain effects using exported imatrix tables."""
 
 import argparse

@@ -480,7 +480,7 @@ def main() -> None:
 
     # Load the project configuration.
     # Config provides the configured results directory.
-    cfg = Config()
+    cfg = Config(results_group="kv_cache")
 
     # Use the user-provided results directory if available.
     # Otherwise, use the Task 15 long-context statistics directory,

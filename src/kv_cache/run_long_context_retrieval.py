@@ -221,7 +221,7 @@ def summarize_evaluation(before_text, after_text, evaluation_results):
 
 def main() -> None:
     args = parse_args()
-    cfg = Config()
+    cfg = Config(results_group="kv_cache")
 
     model = str(
         cfg.models_dir / "Llama-3.2-1B-Instruct-Q2_K.gguf"
@@ -231,7 +231,7 @@ def main() -> None:
     base_url = cfg.base_url.rstrip("/")
     port = int(cfg.port)
 
-    output_dir = Path("results")
+    output_dir = cfg.results_dir
 
     k_type = args.k_type
     v_type = args.v_type

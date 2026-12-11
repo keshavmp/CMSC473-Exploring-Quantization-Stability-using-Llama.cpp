@@ -106,7 +106,7 @@ def audit_and_summarize(folder):
     status = json.loads((folder / 'sweep_status.json').read_text())
     if set(status) != {p.lower() for p in PRECISIONS} or any(v['status'] != 'ok' for v in status.values()):
         raise ValueError('Full six-precision sweep has not completed successfully')
-    baseline_path = ROOT / 'results/Pure_Sweep/BF16-pure-sweep/metrics.json'
+    baseline_path = ROOT / 'results/weight_quantization/Pure_Sweep/BF16-pure-sweep/metrics.json'
     if sha(baseline_path) != plan['bf16_reference']['sha256']:
         raise ValueError('Historical BF16 score file changed')
     sources = {str((folder / 'sweep_plan.json').relative_to(ROOT)): sha(folder / 'sweep_plan.json'),
@@ -237,8 +237,8 @@ def q8_payload_check(completions, gguf_python):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--input', type=Path, default=ROOT / 'results/Imatrix_Recovery_Sweep_full_kl4')
-    parser.add_argument('--publish-data', type=Path, default=ROOT / 'results/published/imatrix_recovery')
+    parser.add_argument('--input', type=Path, default=ROOT / 'results/importance_matrix/Imatrix_Recovery_Sweep_full_kl4')
+    parser.add_argument('--publish-data', type=Path, default=ROOT / 'results/importance_matrix/published')
     parser.add_argument('--gguf-python', type=Path, default=Path(r'C:\llama.cpp\gguf-py'))
     parser.add_argument('--verify-tables', '--render-only', action='store_true', help='Verify compact tables without inference')
     args = parser.parse_args()

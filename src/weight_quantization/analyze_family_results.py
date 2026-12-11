@@ -3,8 +3,8 @@
     python -m src.weight_quantization.report_families      # per-family summaries first
     python -m src.weight_quantization.analyze_family_results     # then this
 
-Reads results/<Family>_Pure_Sweep/, results/Pure_Sweep/, and
-results/task21_kv_workloads/; writes everything to results/family_sweep_analysis/.
+Reads the sweeps under results/weight_quantization/ and the CPU KV workload
+summary. Writes the comparison to results/weight_quantization/family_sweep_analysis/.
 Missing runs (e.g. an unfinished sweep) are left blank and simply re-run later.
 """
 import json
@@ -21,10 +21,10 @@ from src.weight_quantization.run_family_sweep import BASE, FAMILIES, family_conf
 from src.config import LLAMA_BUILD_DIR, PROJECT_ROOT
 
 
-RESULTS = BASE.project_root / "results"
+RESULTS = BASE.results_dir
 OUTPUT = RESULTS / "family_sweep_analysis"
-ORIGINAL_LLAMA = PROJECT_ROOT / "results" / "Pure_Sweep" / "summary.csv"
-KV_SUMMARY = PROJECT_ROOT / "results" / "task21_kv_workloads" / "kv_cache_workload_summary.csv"
+ORIGINAL_LLAMA = PROJECT_ROOT / "results" / "weight_quantization" / "Pure_Sweep" / "summary.csv"
+KV_SUMMARY = PROJECT_ROOT / "results/kv_cache/task21_kv_workloads/cpu/kv_cache_workload_summary.csv"
 LEVELS = ["Q2", "Q3", "Q4", "Q5", "Q6", "Q8", "BF16"]
 SAMPLES = {"gsm8k": 100, "ifeval": 50, "hellaswag": 200}
 ORIGINAL_SAMPLES = {"gsm8k": 1000, "ifeval": 541, "hellaswag": 2000}
@@ -171,7 +171,7 @@ def legend_below(fig, ax, ncol: int) -> None:
 
 # --- KV-cache comparison -----------------------------------------------------
 def kv_table() -> pd.DataFrame:
-    """Quality spread and memory per KV-cache setting (results/task21_kv_workloads)."""
+    """Quality spread and memory per KV-cache setting in the CPU workload runs."""
     data = pd.read_csv(KV_SUMMARY)
     data["kv"] = "K " + data["k_type"] + " / V " + data["v_type"]
     quality = [col for col in data if col.endswith("_quality")]

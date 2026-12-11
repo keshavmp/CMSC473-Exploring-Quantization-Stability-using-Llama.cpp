@@ -371,7 +371,7 @@ def main() -> None:
 
     args = parser.parse_args()
 
-    cfg = Config()
+    cfg = Config(results_group="kv_cache")
 
     results_dir = (
         args.results_dir

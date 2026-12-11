@@ -62,7 +62,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--root', type=Path, help='Repository root; autodetected by BF16 checkpoint if omitted')
     p.add_argument('--quantizer', help='Path to llama-quantize executable')
-    p.add_argument('--include-mixed', action='store_true', help='Also quantize with existing results/imatrix_analysis/tensor_types.txt')
+    p.add_argument('--include-mixed', action='store_true', help='Also quantize with existing results/importance_matrix/imatrix_analysis/tensor_types.txt')
     p.add_argument('--precisions', nargs='+', default=['Q4_K_M','Q6_K'], help='Quantization types, e.g. Q3_K_M Q4_K_M Q6_K')
     p.add_argument('--domains', nargs='+', choices=['chat','math','code'], default=['chat','math','code'])
     p.add_argument('--dry-run', action='store_true', help='Show commands without executing')
@@ -76,7 +76,7 @@ def main():
     quantizer = resolve_executable(a.quantizer)
     imatrix_dir = root / 'models/imatrix'
     model_dir = root / 'models/imatrix_quants'
-    result_dir = root / 'results/imatrix_quantization'
+    result_dir = root / 'results/importance_matrix/imatrix_quantization'
     if not a.dry_run:
         model_dir.mkdir(parents=True, exist_ok=True)
         result_dir.mkdir(parents=True, exist_ok=True)
@@ -94,7 +94,7 @@ def main():
             if not imatrix.is_file():p.error(f'Missing input: {imatrix}. Generate calibration matrix first.')
             variants.append((f'{domain}_{short}_imatrix',domain,imatrix,precision,None))
     if a.include_mixed:
-        type_file=root/'results/imatrix_analysis/tensor_types.txt'
+        type_file=root/'results/importance_matrix/imatrix_analysis/tensor_types.txt'
         if not type_file.is_file() or not type_file.read_text().strip():
             p.error(f'Mixed plan missing/empty: {type_file}. Run python -m src.importance_matrix.chat_evaluation recommend first.')
         imatrix=imatrix_dir/'chat.imatrix.gguf'

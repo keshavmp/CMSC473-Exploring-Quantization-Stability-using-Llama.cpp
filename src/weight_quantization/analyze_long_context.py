@@ -2,9 +2,9 @@
 
     python -m src.weight_quantization.analyze_long_context
 
-Reads every finished run in results/Llama_Long_Context/, the pure sweep
+Reads every finished run in results/weight_quantization/Llama_Long_Context/, the pure sweep
 (GSM8K at padding 0) and task15's summary (KV-cache comparison), and writes to
-results/Llama_Long_Context/findings/.
+results/weight_quantization/Llama_Long_Context/findings/.
 Unfinished runs are simply missing, so this can be re-run after every night.
 """
 import json
@@ -17,9 +17,9 @@ import pandas as pd
 from src.weight_quantization.analyze_family_results import INK
 from src.weight_quantization.run_long_context import BASE, EXPERIMENT, PARTS
 
-RESULTS = BASE.project_root / "results"
-RUNS = RESULTS / EXPERIMENT
-TASK15_SUMMARY = (BASE.project_root / "results" / "task15_long_context_results"
+RUNS = BASE.results_dir
+RESULTS = RUNS.parent
+TASK15_SUMMARY = (BASE.project_root / "results" / "kv_cache" / "task15_long_context_results"
                   / "statistics" / "task15_long_context_summary.csv")
 OUTPUT = RUNS / "findings"
 PURE_SWEEP = RESULTS / "Llama_Pure_Sweep"

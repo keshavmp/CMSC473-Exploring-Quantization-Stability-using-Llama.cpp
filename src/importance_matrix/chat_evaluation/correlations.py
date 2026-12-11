@@ -1,14 +1,14 @@
 """P2: correlate importance-matrix features with measured quantization outcomes.
 
 Inputs (CSV):
-  results/imatrix_analysis/shared_tensor_features.csv  (from imatrix_research.py analyze)
-  results/important plots/activation_weighted_errors.csv (optional, actual weights)
-  results/imatrix_analysis/p1_layer_sensitivity.csv (optional, from layer ablations)
+  results/importance_matrix/imatrix_analysis/shared_tensor_features.csv  (from imatrix_research.py analyze)
+  results/importance_matrix/important plots/activation_weighted_errors.csv (optional, actual weights)
+  results/importance_matrix/imatrix_analysis/p1_layer_sensitivity.csv (optional, from layer ablations)
 
 Outputs: only CSV, PNG, Markdown. No benchmark data is invented.
 Run from your repository root, regardless of where this script lives:
   python -m src.importance_matrix.chat_evaluation correlate
-  python -m src.importance_matrix.chat_evaluation correlate --weighted-errors 'results/important plots/activation_weighted_errors.csv' --p1 results/imatrix_analysis/p1_layer_sensitivity.csv
+  python -m src.importance_matrix.chat_evaluation correlate --weighted-errors 'results/importance_matrix/important plots/activation_weighted_errors.csv' --p1 results/importance_matrix/imatrix_analysis/p1_layer_sensitivity.csv
 """
 from __future__ import annotations
 import argparse
@@ -73,10 +73,10 @@ def correlations(frame, features, outcomes, grouping, label):
 def main(argv=None):
     root = repo_root()
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--features',type=Path,default=root/'results/imatrix_analysis/shared_tensor_features.csv')
-    p.add_argument('--weighted-errors',type=Path,default=root/'results/important plots/activation_weighted_errors.csv')
-    p.add_argument('--p1',type=Path,default=root/'results/imatrix_analysis/p1_layer_sensitivity.csv')
-    p.add_argument('--output',type=Path,default=root/'results/imatrix_correlations')
+    p.add_argument('--features',type=Path,default=root/'results/importance_matrix/imatrix_analysis/shared_tensor_features.csv')
+    p.add_argument('--weighted-errors',type=Path,default=root/'results/importance_matrix/important plots/activation_weighted_errors.csv')
+    p.add_argument('--p1',type=Path,default=root/'results/importance_matrix/imatrix_analysis/p1_layer_sensitivity.csv')
+    p.add_argument('--output',type=Path,default=root/'results/importance_matrix/imatrix_correlations')
     args=p.parse_args(argv)
     features=read_csv(args.features,['domain','tensor','layer','mean_energy'])
     if features is None:

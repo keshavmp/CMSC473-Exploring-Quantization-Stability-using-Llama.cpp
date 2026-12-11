@@ -121,7 +121,9 @@ def run_evaluations(configs, manifests, status_filename='run_status.json'):
     summaries = []
     for variant, config in zip(VARIANTS, configs):
         config = config.with_overrides(kl_text_dir=config.project_root / 'data/kl')
-        identity = {'config': json.loads(json.dumps(asdict(config), default=str)),
+        settings = asdict(config)
+        settings.pop("results_group")  # Moving a result folder does not change the run protocol.
+        identity = {'config': json.loads(json.dumps(settings, default=str)),
                     'model_sha256': manifests[variant]['model_sha256'],
                     'server_sha256': digest(config.llama_server), 'perplexity_sha256': digest(config.llama_perplexity),
                     'text_sha256': {p.name: digest(p) for p in config.kl_text_dir.glob('*.txt')},
@@ -261,10 +263,10 @@ def main():
     import gguf
     limit = None if args.full else args.limit
     scope = args.experiment or f'Q4_Imatrix_Comparison_{"full" if args.full else "smoke" + str(limit)}_kl{args.kl_chunks}'
-    base = Config(experiment=scope)
+    base = Config(results_group="importance_matrix", experiment=scope)
     configs = configurations(base, limit, args.kl_chunks)
     base.results_dir.mkdir(parents=True, exist_ok=True)
-    matrices, coverage, source_hash = load_references(base, ROOT / 'results/imatrix_full_pure_sweep/inventory.json', gguf)
+    matrices, coverage, source_hash = load_references(base, ROOT / 'results/importance_matrix/imatrix_full_pure_sweep/inventory.json', gguf)
     write_json(base.results_dir / 'comparison_plan.json', {'recipe': 'Q4_K_M', 'pure': False,
         'variants': VARIANTS, 'task_caps': configs[0].task_sample_caps, 'kl_chunks': args.kl_chunks,
         'smoke_test': not args.full, 'source_sha256': source_hash, 'calibration_coverage': coverage,

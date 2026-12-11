@@ -255,8 +255,8 @@ def write_analysis(stats, errors, provenance, folder):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", type=Path, default=ROOT / "results" / "imatrix_full_pure_sweep")
-    parser.add_argument("--output", type=Path, default=ROOT / "results" / "important plots")
+    parser.add_argument("--input", type=Path, default=ROOT / "results" / "importance_matrix" / "imatrix_full_pure_sweep")
+    parser.add_argument("--output", type=Path, default=ROOT / "results" / "importance_matrix" / "important plots")
     parser.add_argument("--reference", type=Path, default=ROOT / "models" / "Llama-3.2-1B-Instruct-BF16.gguf")
     parser.add_argument("--models-dir", type=Path, default=ROOT / "models")
     parser.add_argument("--gguf-python", type=Path, default=Path(r"C:\llama.cpp\gguf-py"))

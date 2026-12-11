@@ -235,7 +235,7 @@ def build_performance(before_text, after_text, evaluation_wall_seconds):
 
 def main() -> None:
     args = parse_args()
-    cfg = Config()
+    cfg = Config(results_group="kv_cache")
 
     # Resolve model, server executable, API address, and port
     # from the shared project configuration.

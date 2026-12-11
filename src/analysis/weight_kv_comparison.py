@@ -8,24 +8,24 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 RESULTS_DIR = PROJECT_ROOT / "results"
 
 # P1 input files
-WEIGHT_LOCAL = RESULTS_DIR / "published/block_summary.csv"
-WEIGHT_TENSOR = RESULTS_DIR / "published/tensor_type_summary.csv"
+WEIGHT_LOCAL = RESULTS_DIR / "weight_quantization/published/block_summary.csv"
+WEIGHT_TENSOR = RESULTS_DIR / "weight_quantization/published/tensor_type_summary.csv"
 WEIGHT_KL = (
     RESULTS_DIR
-    / "Block_Sensitivity_Differences/block_sensitivity_summary.csv"
+    / "weight_sensitivity/Block_Sensitivity_Differences/block_sensitivity_summary.csv"
 )
 
 # P3 input files
 KV_LOCAL = (
     RESULTS_DIR
-    / "task31_kv_layer_sensitivity/aggregated/workload_summary.csv"
+    / "kv_layer_sensitivity/task31_kv_layer_sensitivity/aggregated/workload_summary.csv"
 )
 KV_KL = (
     RESULTS_DIR
-    / "task31_kv_layer_sensitivity/kl/aggregated/phase5b_kl_results.csv"
+    / "kv_layer_sensitivity/task31_kv_layer_sensitivity/kl/aggregated/phase5b_kl_results.csv"
 )
 
-OUTPUT_DIR = RESULTS_DIR / "task35_weight_kv_comparison"
+OUTPUT_DIR = RESULTS_DIR / "analysis/task35_weight_kv_comparison"
 
 NUM_LAYERS = 16
 LAYERS = list(range(NUM_LAYERS))

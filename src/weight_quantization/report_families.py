@@ -1,8 +1,8 @@
-"""Report each family sweep under results/ and compare families.
+"""Report each family sweep under results/weight_quantization/.
 
     python -m src.weight_quantization.report_families
 
-Exports summary.csv, stability.csv, and the cross-family comparison in results/.
+Exports summary.csv and stability.csv per family and a shared family_comparison.csv.
 """
 from pathlib import Path
 
@@ -16,7 +16,7 @@ from src.report import (build_stability_table, build_table, find_result_files,
                         select_baseline)
 
 
-ORIGINAL_LLAMA = PROJECT_ROOT / "results" / "Pure_Sweep" / "summary.csv"
+ORIGINAL_LLAMA = PROJECT_ROOT / "results" / "weight_quantization" / "Pure_Sweep" / "summary.csv"
 ORIGINAL_LABEL = "llama (original GPU run, n=1000/541/2000)"
 LEVELS = ["Q2", "Q3", "Q4", "Q5", "Q6", "Q8", "BF16"]
 TASKS = {"gsm8k": "GSM8K (%)", "ifeval": "IFEval (%)", "hellaswag": "HellaSwag (%)"}
@@ -70,7 +70,7 @@ def family_rows(family: str, table: pd.DataFrame) -> pd.DataFrame:
 def main() -> None:
     frames = []
     for family, spec in FAMILIES.items():
-        table = report_family(BASE.project_root / "results" / spec["experiment"])
+        table = report_family(BASE.results_dir / spec["experiment"])
         if table is None:
             print(f"No results yet: {spec['experiment']}")
             continue
@@ -81,7 +81,7 @@ def main() -> None:
         frames.append(family_rows(ORIGINAL_LABEL, pd.read_csv(ORIGINAL_LLAMA, index_col=0)))
 
     comparison = pd.concat(frames, ignore_index=True)
-    output = BASE.project_root / "results"
+    output = BASE.results_dir
     comparison.to_csv(output / "family_comparison.csv", index=False)
     print(f"\n{comparison.to_string(index=False)}")
     print(f"\nSaved: {output / 'family_comparison.csv'}")

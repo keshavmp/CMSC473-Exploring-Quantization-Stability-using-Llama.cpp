@@ -216,7 +216,7 @@ def main():
         models={name:models[name] for name in sorted(models,key=lambda x:(x=='bf16',x))}
     if not models:p.error('No GGUF models discovered')
     if a.limit<0 or a.threads<1 or a.max_new_tokens<1:p.error('Invalid limit, threads, or max-new-tokens')
-    out=root/'results'/a.experiment
+    out=root/'results/importance_matrix'/a.experiment
     out.mkdir(parents=True,exist_ok=True)
     if a.report_only:
         write_reports(out,models);return

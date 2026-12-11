@@ -1,12 +1,10 @@
-"""Compare every run in results/ on one table and CSV.
+"""Compare benchmark runs within one or more experiments.
 
-Each results/<name>/metrics.json becomes one row; every task found in the files
-becomes one column, so new models and new tasks are picked up automatically.
+Each run's metrics.json becomes one row. Each task found in those files
+becomes one column.
 
-    python src/report.py                     # compare every run
-    python src/report.py chat-q4 uniform-q4  # only these runs, in this order
-    python src/report.py --experiment pure-sweep
-    python src/report.py --experiment pilot --experiment pure-sweep
+    python -m src.report --experiment Pure_Sweep
+    python -m src.report --group weight_quantization --experiment Pure_Sweep pure-q4-sweep
 """
 
 import argparse
@@ -17,9 +15,9 @@ from pathlib import Path
 import pandas as pd
 
 try:
-    from src.config import Config
+    from src.config import Config, RESULT_GROUPS
 except ModuleNotFoundError:  # running directly: python src/report.py
-    from config import Config
+    from config import Config, RESULT_GROUPS
 
 # Preferred metric per task; tasks not listed use the first numeric,
 # non-stderr metric found in their results.
@@ -182,6 +180,17 @@ def select_baseline(files: list[Path], name: str | None, source_name: str) -> Pa
     return limited[0] if len(limited) == 1 else None
 
 
+def experiment_scope(config: Config, name: str | None) -> Config:
+    scope = config.with_overrides(experiment=name)
+    if name is None or config.results_group is not None or scope.results_dir.is_dir():
+        return scope
+    matches = [scope.with_overrides(results_group=group) for group in RESULT_GROUPS
+               if (scope.project_root / "results" / group / name).is_dir()]
+    if len(matches) > 1:
+        raise ValueError(f"Experiment {name!r} is in multiple groups. Select one with --group.")
+    return matches[0] if matches else scope
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -191,6 +200,7 @@ def main() -> None:
     )
     parser.add_argument("--experiment", action="append", default=[], metavar="NAME",
                         help="experiment to report; repeat to compare experiments")
+    parser.add_argument("--group", choices=RESULT_GROUPS, help="filter experiments by study folder")
     parser.add_argument("--output-dir", type=Path,
                         help="report destination (required when comparing multiple experiments)")
     parser.add_argument("--baseline",
@@ -198,12 +208,16 @@ def main() -> None:
     args = parser.parse_args()
 
     cfg = Config()
+    if args.group is not None:
+        cfg = cfg.with_overrides(results_group=args.group)
     experiments = list(dict.fromkeys(args.experiment)) or [None]
     multiple = len(experiments) > 1
     if multiple and args.output_dir is None:
         parser.error("--output-dir is required when comparing multiple experiments")
     try:
-        scopes = [cfg.with_overrides(experiment=name) for name in experiments]
+        scopes = [experiment_scope(cfg, name) for name in experiments]
+        if experiments == [None] and args.group is None and not find_result_files(cfg.results_dir):
+            scopes = [experiment_scope(cfg, "Pure_Sweep")]
     except ValueError as error:
         parser.error(str(error))
 

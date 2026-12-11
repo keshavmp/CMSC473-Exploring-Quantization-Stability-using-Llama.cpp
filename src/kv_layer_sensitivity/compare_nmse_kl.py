@@ -52,7 +52,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 # Root directory containing all Task 31 experimental results.
 RESULTS_DIR = (
-    PROJECT_ROOT / "results" / "task31_kv_layer_sensitivity"
+    PROJECT_ROOT / "results" / "kv_layer_sensitivity" / "task31_kv_layer_sensitivity"
 )
 
 # Phase 3 aggregated local reconstruction results.

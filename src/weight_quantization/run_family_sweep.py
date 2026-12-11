@@ -58,6 +58,7 @@ FAMILIES = {
 # Same settings as run_evaluation.py except smaller sample caps and CPU only.
 BASE = Config(
     project_root=PROJECT_ROOT,
+    results_group="weight_quantization",
     num_examples=None,
     tasks=["gsm8k", "ifeval", "hellaswag"],
     task_sample_caps={"gsm8k": 100, "ifeval": 50, "hellaswag": 200},

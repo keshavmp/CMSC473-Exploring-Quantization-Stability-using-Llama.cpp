@@ -10,6 +10,8 @@ from src.server import get_model_file
 
 # Edit the experiment settings here.
 BASE = Config(
+    results_group="weight_quantization",
+    experiment="Pure_Sweep",
     num_examples=None,
     tasks=["gsm8k", "ifeval", "hellaswag"],
     task_sample_caps={"gsm8k": 1000, "ifeval": None, "hellaswag": 2000},
@@ -57,7 +59,7 @@ def check_models():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--experiment", help="save the entire sweep under results/NAME/")
+    parser.add_argument("--experiment", help="save the sweep under results/weight_quantization/NAME/")
     parser.add_argument("--limit", type=int, help="Maximum questions per task (skips KL)")
     args = parser.parse_args()
     if args.limit is not None and args.limit < 1:
@@ -81,8 +83,11 @@ def main():
                 kl_enabled=False,
             ))
 
-    if args.experiment is not None:
-        configs = [config.with_overrides(experiment=args.experiment) for config in configs]
+    experiment = args.experiment
+    if experiment is None and args.limit is not None:
+        experiment = f"Pure_Sweep-limit{args.limit}"
+    if experiment is not None:
+        configs = [config.with_overrides(experiment=experiment) for config in configs]
     summaries = run_experiments(configs)
     if any(summary["status"] != "ok" for summary in summaries):
         raise SystemExit(1)

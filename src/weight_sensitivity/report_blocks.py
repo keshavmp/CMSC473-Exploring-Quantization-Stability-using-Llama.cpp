@@ -7,7 +7,7 @@ Prints the blocks from most to least sensitive with the most/least ratio, the Sp
 correlation between chat, math, and code (1 = same ranking), and a note for any result within
 2x its uncertainty of zero.
  
-    python -m src.weight_sensitivity.report_blocks                                # results/Block_Sensitivity_Differences
+    python -m src.weight_sensitivity.report_blocks                                # results/weight_sensitivity/Block_Sensitivity_Differences
     python -m src.weight_sensitivity.report_blocks --experiment Block_Sensitivity # another results folder
     python -m src.weight_sensitivity.report_blocks --output-dir report            # write the CSV and plot elsewhere
  
@@ -89,7 +89,7 @@ def main() -> None:
     args = parser.parse_args()
  
     try:
-        scope = Config().with_overrides(experiment=args.experiment)
+        scope = Config(results_group="weight_sensitivity", experiment=args.experiment)
     except ValueError as error:
         parser.error(str(error))
  

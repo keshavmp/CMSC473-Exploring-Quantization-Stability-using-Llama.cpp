@@ -18,7 +18,7 @@ BLOCKS = 16        # 0 to 15
 KL_CHUNKS = 4        # pure sweep: 2 (510 scored tokens), test 4
 EXPERIMENT = "Block_Sensitivity_Differences"
 
-CFG = Config(experiment=EXPERIMENT, kl_enabled=True, kl_chunks=KL_CHUNKS)
+CFG = Config(results_group="weight_sensitivity", experiment=EXPERIMENT, kl_enabled=True, kl_chunks=KL_CHUNKS)
 
 
 def verify(model: Path, level: str, block: int) -> None:

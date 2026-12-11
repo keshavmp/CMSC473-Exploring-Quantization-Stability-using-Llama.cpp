@@ -1,4 +1,4 @@
-# Run python -m src.importance_matrix.chat_evaluation.analyze_imatrix_results --results results
+# Run python -m src.importance_matrix.chat_evaluation.analyze_imatrix_results
 """Consolidate existing Metal benchmarks; no inference or external dependencies."""
 import csv, json, math, random, argparse
 from pathlib import Path
@@ -78,7 +78,7 @@ def analyze_results(root: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument('--results', type=Path, default=Path(__file__).resolve().parents[3] / 'results')
+    parser.add_argument('--results', type=Path, default=Path(__file__).resolve().parents[3] / 'results/importance_matrix')
     analyze_results(parser.parse_args().results)
 
 

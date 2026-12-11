@@ -260,8 +260,8 @@ def main() -> None:
     args = parser.parse_args()
 
     # Fall back to the configured results directory if none is given.
-    cfg = Config()
-    results_dir = args.results_dir or Path(cfg.results_dir)
+    cfg = Config(results_group="kv_cache", experiment="task21_kv_workloads")
+    results_dir = args.results_dir or cfg.results_dir
     output_dir = args.output_dir or results_dir
 
     files = find_result_files(results_dir)

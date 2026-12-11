@@ -44,7 +44,7 @@ def matched_baseline(base, source_hash, limit):
     """Only reuse published BF16 scores when their recorded protocol matches this sweep."""
     if limit is not None:
         return None
-    folder = ROOT / 'results/Pure_Sweep/BF16-pure-sweep'
+    folder = ROOT / 'results/weight_quantization/Pure_Sweep/BF16-pure-sweep'
     metadata = json.loads((folder / 'metadata.json').read_text(encoding='utf-8'))
     config = metadata['project_configuration']
     expected = {'context_size': base.context_size, 'request_workers': base.request_workers,
@@ -125,7 +125,7 @@ def main():
     scope = args.experiment or f'Imatrix_Recovery_Sweep_{"full" if limit is None else "limit" + str(limit)}_kl{args.kl_chunks}'
     if args.experiment is None and args.port != 8080:
         scope += f'_port{args.port}'
-    base = Config(experiment=scope, port=args.port)
+    base = Config(results_group="importance_matrix", experiment=scope, port=args.port)
     configs, plan = make_plan(base, args.precisions, limit, args.kl_chunks)
     if args.plan:
         print(json.dumps(plan, indent=2))
@@ -139,7 +139,7 @@ def main():
             if connection.connect_ex((base.host, base.port)) == 0:
                 raise RuntimeError(f'Port {base.port} is already occupied; stop that server before running this sweep')
     base.results_dir.mkdir(parents=True, exist_ok=True)
-    matrices, coverage, source_hash = load_references(base, ROOT / 'results/imatrix_full_pure_sweep/inventory.json', gguf)
+    matrices, coverage, source_hash = load_references(base, ROOT / 'results/importance_matrix/imatrix_full_pure_sweep/inventory.json', gguf)
     baseline = matched_baseline(base, source_hash, limit)
     plan.update(source_sha256=source_hash, calibration_coverage=coverage, bf16_reference=baseline)
     plan_path = base.results_dir / 'sweep_plan.json'

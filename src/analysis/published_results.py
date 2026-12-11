@@ -9,8 +9,8 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
-PLOTS = ROOT / 'results/important plots'
-OUT = ROOT / 'results/published'
+PLOTS = ROOT / 'results/importance_matrix/important plots'
+OUT = ROOT / 'results/weight_quantization/published'
 
 
 def sha256(path):
@@ -44,7 +44,7 @@ def export():
                                           'dataset_column_mean_error_pct': 'column_mean_error_pct'})
         frame.to_csv(OUT / name, index=False)
     weights = json.loads((PLOTS / 'weight_error_provenance.json').read_text())['inputs']
-    inventory = json.loads((ROOT / 'results/imatrix_full_pure_sweep/inventory.json').read_text())
+    inventory = json.loads((ROOT / 'results/importance_matrix/imatrix_full_pure_sweep/inventory.json').read_text())
     collection_fields = ['model_sha256', 'calibration_sha256', 'chunks', 'context', 'gpu_layers',
                          'parse_special', 'batch_size', 'tool_version', 'tool_sha256', 'matrix_sha256']
     collections = [{
@@ -53,7 +53,7 @@ def export():
     } for m in inventory['matrices']]
     evaluations = []
     for p in ['BF16', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q8']:
-        run = ROOT / 'results/Pure_Sweep' / ('BF16-pure-sweep' if p == 'BF16' else f'pure-{p.lower()}-sweep')
+        run = ROOT / 'results/weight_quantization/Pure_Sweep' / ('BF16-pure-sweep' if p == 'BF16' else f'pure-{p.lower()}-sweep')
         c = json.loads((run / 'config.json').read_text())
         evaluations.append({'precision': p, **{k: c[k] for k in ['context_size', 'request_workers',
             'batch_size', 'num_fewshot', 'quantization_type', 'pure_quantization', 'model_size_bytes']},

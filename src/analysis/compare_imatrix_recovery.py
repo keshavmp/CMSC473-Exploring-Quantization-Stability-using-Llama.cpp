@@ -159,9 +159,9 @@ def load_sweeps(results):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--results', type=Path, default=ROOT / 'results')
+    parser.add_argument('--results', type=Path, default=ROOT / 'results/importance_matrix')
     parser.add_argument('--output', type=Path, help=argparse.SUPPRESS)
-    parser.add_argument('--table-output', type=Path, default=ROOT / 'results/imatrix_recovery_tables',
+    parser.add_argument('--table-output', type=Path, default=ROOT / 'results/imatrix recovery/imatrix_recovery_tables',
                         help='Destination for the compact recovery CSVs and manifest')
     parser.add_argument('--tables-only', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()

@@ -359,7 +359,7 @@ int main(int argc, char ** argv) {
     const std::string output_dir =
         argc > 1
             ? argv[1]
-            : "results/task31_kv_layer_sensitivity/pilot";
+            : "results/kv_layer_sensitivity/task31_kv_layer_sensitivity/pilot";
 
     // Llama-3.2-1B contains 16 transformer layers.
     // The original capture program produces one K tensor and

@@ -92,6 +92,7 @@ ANALYZE = SCRIPT_DIR / "analyze_kv_layer_sensitivity.py"
 RESULTS_DIR = (
     PROJECT_ROOT
     / "results"
+    / "kv_layer_sensitivity"
     / "task31_kv_layer_sensitivity"
     / "workloads"
 )
@@ -493,7 +494,7 @@ def main():
     # Create a workload-specific results directory.
     #
     # Example:
-    #   results/task31_kv_layer_sensitivity/workloads/arc_easy/
+    #   results/kv_layer_sensitivity/task31_kv_layer_sensitivity/workloads/arc_easy/
     task_dir = RESULTS_DIR / args.task
 
     task_dir.mkdir(

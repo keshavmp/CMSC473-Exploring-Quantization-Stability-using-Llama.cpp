@@ -26,6 +26,9 @@ def test_experiment_paths_keep_model_paths_unchanged(tmp_path):
     original = Config(project_root=tmp_path, name="q4")
     grouped = original.with_overrides(experiment="my-experiment")
     assert grouped.run_dir == tmp_path / "results" / "my-experiment" / "q4"
+    organized = grouped.with_overrides(results_group="weight_quantization")
+    assert organized.run_dir == tmp_path / "results" / "weight_quantization" / "my-experiment" / "q4"
+    assert organized.resolve_model_file() == original.resolve_model_file()
     assert grouped.log_file.parent == grouped.samples_file.parent == grouped.results_file.parent == grouped.run_dir
     assert grouped.resolve_model_file() == original.resolve_model_file()
     assert original.results_dir == tmp_path / "results"
@@ -48,11 +51,23 @@ def test_evaluation_cli_groups_limited_sweep(monkeypatch, tmp_path):
     assert len(runs) == len(original)
     for config, before in zip(runs, original):
         assert config.experiment == "smoke"
-        assert config.run_dir == tmp_path / "results" / "smoke" / config.name
+        assert config.run_dir == tmp_path / "results" / "weight_quantization" / "smoke" / config.name
         assert config.name.endswith("-limit10")
         assert config.resolve_model_file() == before.resolve_model_file()
         assert config.kl_enabled is False
-    assert all(config.experiment is None for config in original)
+    assert all(config.experiment == "Pure_Sweep" for config in original)
+
+
+def test_report_finds_experiment_in_its_study_group(tmp_path):
+    root = Config(project_root=tmp_path)
+    expected = root.with_overrides(experiment="sweep", results_group="weight_quantization")
+    expected.results_dir.mkdir(parents=True)
+    assert report.experiment_scope(root, "sweep") == expected
+
+    other = expected.with_overrides(results_group="importance_matrix")
+    other.results_dir.mkdir(parents=True)
+    with pytest.raises(ValueError, match="multiple groups"):
+        report.experiment_scope(root, "sweep")
 
 
 def test_single_experiment_report_stays_in_its_folder(monkeypatch, tmp_path):

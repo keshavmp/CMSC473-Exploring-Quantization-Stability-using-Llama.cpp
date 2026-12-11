@@ -61,7 +61,7 @@ int main(int argc, char ** argv) {
     // Default to the pilot experiment directory for standalone testing.
     // The output directory must already exist.
     const std::string output_dir =
-        argc > 2 ? argv[2] : "results/task31_kv_layer_sensitivity/pilot";
+        argc > 2 ? argv[2] : "results/kv_layer_sensitivity/task31_kv_layer_sensitivity/pilot";
 
     // ============================================================
     // 2. INITIALIZE BACKEND AND LOAD MODEL

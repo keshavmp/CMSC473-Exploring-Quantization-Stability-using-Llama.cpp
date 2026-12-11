@@ -36,6 +36,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 RESULTS_DIR = (
     PROJECT_ROOT
     / "results"
+    / "kv_layer_sensitivity"
     / "task31_kv_layer_sensitivity"
     / "kl"
     / "aggregated"

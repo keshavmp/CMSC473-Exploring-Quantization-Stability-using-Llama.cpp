@@ -245,7 +245,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('command',choices=['analyze','recommend','quantize','validate','compare'])
     p.add_argument('--input-dir',type=Path,default=ROOT/'models'/'imatrix')
-    p.add_argument('--output-dir',type=Path,default=ROOT/'results'/'imatrix_analysis')
+    p.add_argument('--output-dir',type=Path,default=ROOT/'results'/'importance_matrix'/'imatrix_analysis')
     p.add_argument('--high-fraction',type=float,default=0.25)
     p.add_argument('--low',default='Q4_K',help='Tensor ggml type; e.g. Q4_K')
     p.add_argument('--high',default='Q6_K',help='Tensor ggml type; e.g. Q6_K')

@@ -214,7 +214,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tool", type=Path, default=DEFAULT_TOOL if DEFAULT_TOOL.exists() else shutil.which("llama-imatrix"))
     parser.add_argument("--matrix-dir", type=Path, default=ROOT / "models" / "imatrix")
-    parser.add_argument("--output", type=Path, default=ROOT / "results" / "imatrix_analysis")
+    parser.add_argument("--output", type=Path, default=ROOT / "results" / "importance_matrix" / "imatrix_analysis")
     parser.add_argument("--source-model", type=Path, default=ROOT / "models" / "Llama-3.2-1B-Instruct-BF16.gguf",
                         help="Required CLI model argument for display; does not determine matrix provenance")
     parser.add_argument("--collect", action="store_true", help="Run calibration before exporting (can be slow)")
