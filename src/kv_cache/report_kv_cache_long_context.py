@@ -1,22 +1,31 @@
-# Run python -m src.kv_cache.report_kv_cache_long_context --help
-"""Generate the Task 15 long-context retrieval summary table and graphs.
+"""Summarize long-context KV-cache quantization experiments.
 
-Task 15 evaluates the needle-in-a-haystack (NIAH) benchmark across
-three context lengths and three symmetric KV-cache configurations:
+Evaluate retrieval accuracy, memory usage, and inference throughput
+on the needle-in-a-haystack (NIAH) benchmark across three context
+lengths (4096, 8192, and 16384 tokens) and three symmetric KV-cache
+configurations:
 
-    F16/F16
-    Q8_0/Q8_0
-    Q4_0/Q4_0
+    F16/F16   - Half-precision baseline
+    Q8_0/Q8_0 - 8-bit quantization
+    Q4_0/Q4_0 - 4-bit quantization
 
-Only completed 50-sample runs are included.
-Mixed-precision configurations belong to Task 27.
+Only successful runs with a sample limit of 50 are included.
+Mixed-precision configurations are analyzed separately in the
+key vs. value cache quantization sensitivity experiment.
+
+Usage:
+    python -m src.kv_cache.report_kv_cache_long_context
+    python -m src.kv_cache.report_kv_cache_long_context --help
+    python -m src.kv_cache.report_kv_cache_long_context --results-dir <path>
+
+Output:
+    task15_long_context_summary.csv
 """
 
 import argparse
 import json
 import math
 from pathlib import Path
-
 
 import pandas as pd
 
@@ -26,16 +35,20 @@ except ModuleNotFoundError:
     from config import Config
 
 
+# Display the F16 baseline before the quantized configurations.
 CACHE_ORDER = {
     "f16": 0,
     "q8_0": 1,
     "q4_0": 2,
 }
 
+# Experimental parameters for long-context retrieval.
 TASK15_CONTEXTS = [4096, 8192, 16384]
 TASK15_CACHE_TYPES = ["f16", "q8_0", "q4_0"]
 TASK15_SAMPLE_LIMIT = 50
 
+# Three symmetric cache configurations across three context lengths
+# produce nine unique experimental configurations.
 EXPECTED_CONFIGS = {
     (cache_type, cache_type, context)
     for cache_type in TASK15_CACHE_TYPES
@@ -44,7 +57,10 @@ EXPECTED_CONFIGS = {
 
 
 def find_result_files(results_dir: Path) -> list[Path]:
-    """Find experiment JSON files, excluding per-question samples."""
+    """Find experiment JSON files, excluding per-question samples.
+
+    Sorting ensures consistent file discovery across executions.
+    """
     return sorted(
         path
         for path in results_dir.rglob("*.json")
@@ -53,7 +69,7 @@ def find_result_files(results_dir: Path) -> list[Path]:
 
 
 def as_number(value) -> float | None:
-    """Convert a JSON value to a finite float."""
+    """Convert a JSON value to a finite float, or None if invalid."""
     try:
         number = float(value)
     except (TypeError, ValueError):
@@ -63,7 +79,11 @@ def as_number(value) -> float | None:
 
 
 def get_quality(data: dict, context_length: int) -> float | None:
-    """Get the NIAH score for the target input length."""
+    """Get the NIAH retrieval score for the target input length.
+
+    Benchmark scores are stored under context-specific metric keys.
+    Missing or unevaluated scores are returned as None.
+    """
 
     results = (
         data.get("evaluation", {})
@@ -86,7 +106,12 @@ def get_quality(data: dict, context_length: int) -> float | None:
 
 
 def load_result(path: Path) -> dict | None:
-    """Load and normalize one valid Task 15 JSON result."""
+    """Load and normalize one valid long-context experiment result.
+
+    Exclude failed runs, unsupported configurations, and incomplete
+    results. Flatten accepted results into a dictionary containing
+    experiment metadata, retrieval accuracy, memory, and throughput.
+    """
 
     try:
         with path.open("r", encoding="utf-8") as file:
@@ -112,6 +137,8 @@ def load_result(path: Path) -> dict | None:
         )
         return None
 
+    # Target input length is the benchmark prompt length, which
+    # may differ from the server's allocated context capacity.
     context_length = as_number(
         data.get("target_input_length")
     )
@@ -135,8 +162,9 @@ def load_result(path: Path) -> dict | None:
 
     sample_limit = as_number(data.get("sample_limit"))
 
-    # Restrict Task 15 to symmetric configurations.
-    # Mixed-precision configurations belong to Task 27.
+    # Restrict long-context retrieval to symmetric configurations.
+    # Mixed-precision configurations are analyzed in the separate
+    # key vs. value cache quantization sensitivity experiment.
     if k_type != v_type:
         return None
 
@@ -159,6 +187,7 @@ def load_result(path: Path) -> dict | None:
         )
         return None
 
+    # Throughput measurements are extracted from llama.cpp metrics.
     metric_deltas = data.get("metric_deltas") or {}
 
     return {
@@ -179,6 +208,8 @@ def load_result(path: Path) -> dict | None:
             data.get("server_context_capacity")
         ),
 
+        # RSS measures overall server process memory usage,
+        # rather than KV-cache allocation alone.
         "baseline_server_rss_mb": as_number(
             data.get("baseline_server_rss_mb")
         ),
@@ -199,12 +230,14 @@ def load_result(path: Path) -> dict | None:
             data.get("elapsed_seconds")
         ),
 
+        # Prompt processing (prefill) throughput.
         "prompt_tokens_per_second": as_number(
             metric_deltas.get(
                 "llamacpp:prompt_tokens_seconds"
             )
         ),
 
+        # Token generation (decoding) throughput.
         "generation_tokens_per_second": as_number(
             metric_deltas.get(
                 "llamacpp:predicted_tokens_seconds"
@@ -214,7 +247,7 @@ def load_result(path: Path) -> dict | None:
 
 
 def build_table(files: list[Path]) -> pd.DataFrame:
-    """Build a DataFrame from valid Task 15 results."""
+    """Build a DataFrame with one row per valid long-context run."""
 
     rows = []
 
@@ -235,10 +268,14 @@ def build_table(files: list[Path]) -> pd.DataFrame:
 def sort_runs_by_cache_type(
     table: pd.DataFrame,
 ) -> pd.DataFrame:
-    """Sort by context length and cache precision."""
+    """Sort by context length and cache precision without modifying
+    the original DataFrame.
+    """
 
     table = table.copy()
 
+    # Temporary sorting columns enforce precision order rather than
+    # alphabetical order. Unknown cache types are placed last.
     table["_k_order"] = (
         table["k_type"]
         .map(CACHE_ORDER)
@@ -267,7 +304,11 @@ def sort_runs_by_cache_type(
 
 
 def validate_table(table: pd.DataFrame) -> None:
-    """Verify that all nine Task 15 configurations are present."""
+    """Verify that all nine long-context configurations are present.
+
+    Raise ValueError if configurations are duplicated, missing,
+    or unexpected.
+    """
 
     config_columns = [
         "k_type",
@@ -275,6 +316,8 @@ def validate_table(table: pd.DataFrame) -> None:
         "context_length",
     ]
 
+    # Reject duplicate configurations rather than arbitrarily
+    # selecting one of multiple experimental runs.
     duplicates = table[
         table.duplicated(
             subset=config_columns,
@@ -288,7 +331,7 @@ def validate_table(table: pd.DataFrame) -> None:
         ].to_string(index=False)
 
         raise ValueError(
-            "Duplicate Task 15 configurations found:\n"
+            "Duplicate long-context configurations found:\n"
             + duplicate_details
         )
 
@@ -299,24 +342,25 @@ def validate_table(table: pd.DataFrame) -> None:
         )
     )
 
+    # Compare observed configurations against the experiment matrix.
     missing_configs = EXPECTED_CONFIGS - actual_configs
     unexpected_configs = actual_configs - EXPECTED_CONFIGS
 
     if missing_configs:
         raise ValueError(
-            f"Missing Task 15 configurations: "
+            f"Missing long-context configurations: "
             f"{sorted(missing_configs)}"
         )
 
     if unexpected_configs:
         raise ValueError(
-            f"Unexpected Task 15 configurations: "
+            f"Unexpected long-context configurations: "
             f"{sorted(unexpected_configs)}"
         )
 
     if len(table) != 9:
         raise ValueError(
-            f"Expected 9 Task 15 runs, found {len(table)}"
+            f"Expected 9 long-context runs, found {len(table)}"
         )
 
 
@@ -324,24 +368,18 @@ def save_csv(
     table: pd.DataFrame,
     path: Path,
 ) -> None:
-    """Write the summary table to a CSV file."""
+    """Write the summary table to a CSV file without the row index."""
 
     table.to_csv(path, index=False)
 
 
-
-
-
-
-
-
 def main() -> None:
-    """Run the complete Task 15 reporting pipeline."""
+    """Discover, validate, and export long-context experiment results."""
 
     parser = argparse.ArgumentParser(
         description=(
-            "Generate Task 15 long-context "
-            "retrieval graphs."
+            "Generate the long-context "
+            "retrieval summary."
         )
     )
 
@@ -350,7 +388,7 @@ def main() -> None:
         nargs="*",
         help=(
             "Result filenames without .json; "
-            "default is all valid symmetric Task 15 runs"
+            "default is all valid symmetric long-context runs"
         ),
     )
 
@@ -373,6 +411,8 @@ def main() -> None:
 
     cfg = Config(results_group="kv_cache")
 
+    # Use the configured experiment directory unless overridden
+    # through the command-line arguments.
     results_dir = (
         args.results_dir
         or Path(cfg.results_dir)
@@ -385,6 +425,7 @@ def main() -> None:
     files = find_result_files(results_dir)
 
     # Optionally select specific experiment filenames.
+    # Selected runs must still satisfy the nine-run validation.
     if args.names:
         by_name = {
             path.stem: path
@@ -412,7 +453,7 @@ def main() -> None:
 
     if table.empty:
         parser.error(
-            f"no valid Task 15 results in {results_dir}"
+            f"no valid long-context results in {results_dir}"
         )
 
     # Ensure the complete nine-run matrix is present.
@@ -422,7 +463,7 @@ def main() -> None:
         parser.error(str(error))
 
     print(
-        "\nValidated all 9 symmetric Task 15 runs."
+        "\nValidated all 9 symmetric long-context runs."
     )
 
     output_dir.mkdir(
@@ -430,6 +471,8 @@ def main() -> None:
         exist_ok=True,
     )
 
+    # Display selected metrics in the terminal while retaining
+    # all experiment metrics in the exported CSV.
     display_columns = [
         "run",
         "k_type",

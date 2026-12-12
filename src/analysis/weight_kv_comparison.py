@@ -1,5 +1,25 @@
-# Compare weight and KV-cache sensitivity using saved layer measurements.
-# Run python -m src.analysis.weight_kv_comparison
+"""Compare layer-wise weight and KV-cache quantization sensitivity.
+
+Evaluate three complementary comparisons:
+    1. Local weight quantization error versus KV reconstruction NMSE.
+    2. Downstream KL divergence across chat, math, and code workloads.
+    3. Key versus value projection and cache tensor sensitivity.
+
+Use normalized sensitivity profiles, Spearman rank correlation,
+rank differences, and sensitive-layer overlap to compare patterns
+across experiments with different measurement scales.
+
+Usage:
+    python -m src.analysis.weight_kv_comparison
+
+Output:
+    comparison_statistics.csv
+    layer_comparisons.csv
+    tensor_sensitivity_comparison.csv
+
+Uses saved experimental measurements without additional inference
+or quantization.
+"""
 
 import pandas as pd
 from pathlib import Path
@@ -7,7 +27,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 RESULTS_DIR = PROJECT_ROOT / "results"
 
-# P1 input files
+# Weight quantization sensitivity results.
 WEIGHT_LOCAL = RESULTS_DIR / "weight_quantization/published/block_summary.csv"
 WEIGHT_TENSOR = RESULTS_DIR / "weight_quantization/published/tensor_type_summary.csv"
 WEIGHT_KL = (
@@ -15,7 +35,7 @@ WEIGHT_KL = (
     / "weight_sensitivity/Block_Sensitivity_Differences/block_sensitivity_summary.csv"
 )
 
-# P3 input files
+# KV-cache reconstruction and downstream KL divergence results.
 KV_LOCAL = (
     RESULTS_DIR
     / "kv_layer_sensitivity/task31_kv_layer_sensitivity/aggregated/workload_summary.csv"
@@ -27,9 +47,11 @@ KV_KL = (
 
 OUTPUT_DIR = RESULTS_DIR / "analysis/task35_weight_kv_comparison"
 
+# Llama-3.2-1B contains 16 transformer layers.
 NUM_LAYERS = 16
 LAYERS = list(range(NUM_LAYERS))
 
+# Match nominal quantization precision, not necessarily identical formats.
 PRECISION_MAP = {
     "Q4": "q4_0",
     "Q8": "q8_0",
@@ -39,7 +61,7 @@ DOMAINS = ["chat", "math", "code"]
 
 
 def get_layer_values(df, layer_column, metric):
-    """Extract and validate a complete 16-layer sensitivity profile."""
+    """Extract a complete 16-layer sensitivity profile."""
 
     values = (
         df.groupby(layer_column)[metric]
@@ -54,7 +76,11 @@ def get_layer_values(df, layer_column, metric):
 
 
 def normalize(values):
-    """Calculate percentage deviation from the profile mean."""
+    """Calculate percentage deviation from the profile mean.
+
+    Positive values indicate above-average sensitivity;
+    negative values indicate below-average sensitivity.
+    """
 
     mean = values.mean()
 
@@ -66,8 +92,10 @@ def normalize(values):
 
 def compare_profiles(weight_values, kv_values, comparison, precision,
                      tensor, domain):
-    """Compare weight and KV sensitivity rankings."""
+    """Compare sensitivity rankings and return summary and layer-level results."""
 
+    # Rank 1 represents the most sensitive layer.
+    # Tied measurements receive average ranks.
     weight_rank = weight_values.rank(ascending=False)
     kv_rank = kv_values.rank(ascending=False)
 
@@ -111,7 +139,8 @@ def compare_profiles(weight_values, kv_values, comparison, precision,
         map(str, sorted(shared_bottom))
     )
 
-    # Retain individual layer measurements for plotting.
+    # Retain raw and normalized layer measurements for subsequent plotting.
+    # Normalization enables relative comparisons across different metrics.
     layer_results = pd.DataFrame({
         "layer": LAYERS,
         "weight_sensitivity": weight_values.values,
@@ -135,7 +164,7 @@ def compare_profiles(weight_values, kv_values, comparison, precision,
 
 
 def compare_local_error():
-    """Compare P1 weight error against P3 Phase 3 KV NMSE."""
+    """Compare local weight quantization error with KV reconstruction NMSE."""
 
     weight_df = pd.read_csv(WEIGHT_LOCAL)
     kv_df = pd.read_csv(KV_LOCAL)
@@ -162,8 +191,9 @@ def compare_local_error():
                 & (kv_df["tensor"] == tensor)
             ]
 
-            # Average normalized profiles across workloads,
-            # giving each workload equal influence.
+            # Normalize each workload by its own mean before averaging.
+            # This prevents workloads with larger absolute NMSE values
+            # from dominating the aggregate sensitivity profile.
             workload_profiles = []
 
             for _, workload_df in kv_subset.groupby("workload"):
@@ -195,7 +225,7 @@ def compare_local_error():
 
 
 def compare_kl():
-    """Compare P1 individual-block KL against P3 Phase 5B KL."""
+    """Compare downstream weight and KV-cache KL sensitivity by domain."""
 
     weight_df = pd.read_csv(WEIGHT_KL)
     kv_df = pd.read_csv(KV_KL)
@@ -203,7 +233,8 @@ def compare_kl():
     statistics = []
     layer_results = []
 
-    # Q4 is the shared nominal precision in both KL experiments.
+    # Q4 is the shared nominal precision, although weight Q4_K
+    # and KV-cache Q4_0 use different quantization formats.
     for domain in DOMAINS:
 
         weight_subset = weight_df[
@@ -247,7 +278,11 @@ def compare_kl():
 
 
 def compare_tensor_sensitivity():
-    """Compare K/V projection weight error with K/V cache error."""
+    """Compare K/V projection weight error with K/V cache error.
+
+    Evaluate relative K/V sensitivity within each experiment
+    rather than treating their absolute error metrics as equivalent.
+    """
 
     weight_df = pd.read_csv(WEIGHT_TENSOR)
     kv_df = pd.read_csv(KV_LOCAL)
@@ -272,6 +307,7 @@ def compare_tensor_sensitivity():
             weight_subset["tensor_type"] == "attn_v"
         ]["relative_error_pct"].iloc[0]
 
+        # Average cache reconstruction error across layers and workloads.
         kv_k = kv_subset[
             kv_subset["tensor"] == "K"
         ]["mean_nmse_percent"].mean()
@@ -280,6 +316,8 @@ def compare_tensor_sensitivity():
             kv_subset["tensor"] == "V"
         ]["mean_nmse_percent"].mean()
 
+        # V-to-K ratios above one indicate greater V sensitivity.
+        # The existing ordering convention assigns ties to V.
         results.append({
             "precision": weight_precision,
             "weight_k_error_percent": weight_k,
@@ -311,6 +349,8 @@ def compare_tensor_sensitivity():
 
 
 def main():
+    """Run all three comparisons and export statistical summaries."""
+
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     local_stats, local_layers = compare_local_error()

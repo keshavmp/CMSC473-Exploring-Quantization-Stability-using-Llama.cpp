@@ -1,21 +1,30 @@
-# Run python -m src.kv_layer_sensitivity.downstream_kl_divergence.analyze_kl_sensitivity
-"""
-Statistical analysis of KV-cache output sensitivity for Task 31.
+"""Analyze downstream per-layer KV-cache quantization sensitivity.
 
-This script analyzes the KL divergence results from Phase 5A
-and Phase 5B to investigate:
+Analyze KL divergence results from two experimental workload groups:
 
-1. Cross-workload consistency.
-2. Cross-precision consistency.
-3. K versus V sensitivity consistency.
-4. Layer sensitivity rankings.
-5. Early, middle, and late layer sensitivity.
-6. Relative magnitude of K versus V output divergence.
+    Phase 5A — Local reconstruction sensitivity comparison.
+    Phase 5B — Weight quantization sensitivity comparison.
 
-Unlike the Phase 3 NMSE analysis, this script measures
-sensitivity in terms of changes to model output distributions.
+Perform six statistical analyses:
 
-No inference experiments are performed by this script.
+    1. Cross-workload consistency.
+    2. Cross-precision consistency.
+    3. K versus V rank consistency.
+    4. Aggregate layer sensitivity rankings.
+    5. Early, middle, and late layer sensitivity.
+    6. K versus V absolute divergence magnitude.
+
+Unlike local reconstruction analysis using NMSE, this script
+measures sensitivity through changes in model output distributions.
+
+Usage:
+    python -m src.kv_layer_sensitivity.downstream_kl_divergence.analyze_kl_sensitivity
+
+Output:
+    Six statistical analysis CSV files per experimental phase,
+    saved under the statistical_analysis directory.
+
+This script performs post-processing only, without model inference.
 """
 
 from pathlib import Path
@@ -29,10 +38,10 @@ import pandas as pd
 # CONFIGURATION
 # ============================================================
 
-# Resolve the repository root from the new nested script directory.
+# Resolve the repository root from the nested script directory.
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
-# Read the aggregated CSVs rather than the individual inference logs.
+# Read aggregated CSVs rather than individual inference logs.
 RESULTS_DIR = (
     PROJECT_ROOT
     / "results"
@@ -42,11 +51,9 @@ RESULTS_DIR = (
     / "aggregated"
 )
 
-# Keep derived statistical outputs separate from the input CSVs.
 OUTPUT_DIR = RESULTS_DIR / "statistical_analysis"
 
-# Keep the two experimental phases separate because they
-# contain different datasets.
+# Analyze the two workload groups independently.
 PHASES = {
     "phase5a": {
         "arc_easy": "ARC Easy",
@@ -60,7 +67,7 @@ PHASES = {
     },
 }
 
-# Each configuration changes one cache tensor at one layer.
+# Each configuration quantizes one cache tensor at one layer.
 TENSORS = ["k", "v"]
 QUANT_TYPES = ["q4_0", "q8_0"]
 
@@ -68,12 +75,11 @@ N_LAYERS = 16
 TOP_K = 3
 
 # Raw KL is measured in nats; normalized KL is percentage deviation
-# from the mean of the corresponding workload/tensor/precision group.
+# from the corresponding workload/tensor/precision group mean.
 RAW_METRIC = "mean_kl"
 NORMALIZED_METRIC = "normalized_kl_percent"
 
-# Use the same depth boundaries as the Phase 3 NMSE analysis
-# to maintain consistency between the two experiments.
+# Match the depth boundaries used in local reconstruction analysis.
 DEPTH_GROUPS = {
     "Early": list(range(0, 5)),
     "Middle": list(range(5, 11)),
@@ -86,20 +92,17 @@ DEPTH_GROUPS = {
 # ============================================================
 
 def load_phase_results(phase):
-    """
-    Load the aggregated KL results for one experimental phase.
+    """Load and validate aggregated KL results for one experimental phase.
 
-    Validate that every workload, tensor, and quantization
-    combination contains exactly one result for each of the
-    model's 16 transformer layers.
+    Require exactly one result per workload, tensor, precision,
+    and transformer layer configuration, with finite metric values.
     """
 
-    # Load only the requested phase to avoid mixing different datasets.
     input_csv = RESULTS_DIR / f"{phase}_kl_results.csv"
 
     df = pd.read_csv(input_csv)
 
-    # Standardize configuration labels before filtering and validation.
+    # Standardize configuration labels before validation.
     df["tensor"] = df["tensor"].str.lower()
     df["quantization"] = df["quantization"].str.lower()
 
@@ -112,7 +115,7 @@ def load_phase_results(phase):
         )
 
     # Three workloads x two tensors x two precisions x 16 layers
-    # gives 192 experimental configurations per phase.
+    # gives 192 configurations per phase.
     expected_rows = (
         len(expected_tasks)
         * len(TENSORS)
@@ -126,7 +129,6 @@ def load_phase_results(phase):
             f"found {len(df)}"
         )
 
-    # Check each expected experimental configuration.
     for task in expected_tasks:
         for tensor in TENSORS:
             for quant in QUANT_TYPES:
@@ -137,8 +139,8 @@ def load_phase_results(phase):
                     & (df["quantization"] == quant)
                 ]
 
-                # Check both row count and layer identities to catch
-                # duplicate configurations or missing layers.
+                # Check both row count and layer identities to detect
+                # missing layers and duplicate configurations.
                 if (
                     len(subset) != N_LAYERS
                     or set(subset["layer"]) != set(range(N_LAYERS))
@@ -165,21 +167,15 @@ def load_phase_results(phase):
 
 def get_layer_values(df, tensor, quantization, task=None,
                      metric=NORMALIZED_METRIC):
-    """
-    Return a sensitivity profile indexed by transformer layer.
+    """Return a sensitivity profile indexed by transformer layer.
 
-    When a task is specified, return that workload's profile.
+    If task is None, average profiles across workloads.
+    Normalized KL is the default to prevent workloads with larger
+    raw KL magnitudes from dominating the aggregate profile.
 
-    When task is None, average the profiles across workloads.
-    Normalized KL is used by default so that each workload
-    contributes equally to the aggregate sensitivity profile.
-
-    Raw KL can be requested when comparing absolute output
-    divergence rather than relative sensitivity.
+    Request raw KL when comparing absolute output divergence.
     """
 
-    # Select the tensor and precision before optionally
-    # selecting a specific workload.
     subset = df[
         (df["tensor"] == tensor)
         & (df["quantization"] == quantization)
@@ -188,22 +184,14 @@ def get_layer_values(df, tensor, quantization, task=None,
     if task is not None:
         subset = subset[subset["task"] == task]
 
-    # Align profiles by layer number.
-    #
-    # For an individual workload, each layer has one value.
-    # For an aggregate profile, average the three workload
-    # values corresponding to each layer.
-    #
-    # Using normalized values prevents workloads with larger
-    # raw KL magnitudes from dominating the aggregate profile.
+    # Align all profiles by layer number before comparison.
     values = (
         subset.groupby("layer")[metric]
         .mean()
         .reindex(range(N_LAYERS))
     )
 
-    # Reindexing introduces NaN values if any layers are missing.
-    # Reject these and any other non-finite values.
+    # Reindexing introduces NaN values if layers are missing.
     if not np.isfinite(values.to_numpy()).all():
         raise ValueError(
             f"Invalid layer values: "
@@ -214,60 +202,44 @@ def get_layer_values(df, tensor, quantization, task=None,
 
 
 def spearman(a, b):
-    """
-    Calculate Spearman rank correlation between two profiles.
+    """Calculate Spearman rank correlation between two profiles.
 
-    Average ranks are assigned to tied values.
-
-    Returns NaN when either profile is constant because rank
-    correlation is undefined in that situation.
+    Average ranks are assigned to ties. Correlation is undefined
+    and returns NaN when either profile is constant.
     """
 
-    # Spearman correlation is Pearson correlation applied to ranks.
-    # It measures agreement in layer ordering rather than
-    # agreement in absolute KL magnitude.
-    #
-    # A value near +1 indicates similar sensitivity rankings.
-    # A value near -1 indicates opposing sensitivity rankings.
-    # A value near 0 indicates little monotonic rank agreement.
+    # Pearson correlation applied to ranks measures agreement in
+    # layer ordering rather than absolute KL magnitude.
+    # +1 indicates agreement, -1 indicates opposing rankings,
+    # and values near 0 indicate little monotonic agreement.
     return a.rank(method="average").corr(
         b.rank(method="average")
     )
 
 
 def top_layers(values):
-    """
-    Return the TOP_K most sensitive transformer layers.
+    """Return the TOP_K most sensitive transformer layers.
 
-    Since profiles are indexed in ascending layer order,
-    ties at the cutoff are resolved by lower layer number.
+    For profiles indexed in ascending layer order, ties at the
+    cutoff are resolved by lower layer number.
     """
 
-    # Extract the layer indices associated with the three
-    # largest sensitivity values.
-    #
-    # Convert them to a set to simplify overlap calculations.
     return set(
         values.nlargest(TOP_K, keep="first").index
     )
 
 
 def compare_profiles(a, b):
-    """
-    Compare two layer sensitivity profiles using:
+    """Compare profiles using Spearman correlation and top-K overlap.
 
-    - Spearman rank correlation.
-    - Number of shared top-K sensitive layers.
-    - Percentage of top-K overlap.
-    - Identity of the shared sensitive layers.
+    Return rank correlation, overlap count, overlap percentage,
+    and the identities of shared sensitive layers.
     """
 
-    # Intersect the two sets of most sensitive layers.
-    # With TOP_K = 3, the overlap can range from 0 to 3.
     overlap = top_layers(a) & top_layers(b)
 
-    # Spearman measures agreement across all 16 layers,
-    # while top-K overlap focuses on the most sensitive layers.
+    # Spearman considers all layers; top-K overlap focuses on
+    # the most sensitive layers.
     return {
         "spearman": spearman(a, b),
         "top_k_overlap": len(overlap),
@@ -285,12 +257,10 @@ def compare_profiles(a, b):
 # ============================================================
 
 def analyze_workload_consistency(df, phase):
-    """
-    Determine whether layer sensitivity rankings remain
-    consistent across different workloads.
+    """Compare layer sensitivity rankings across workload pairs.
 
-    Hold the cache tensor and quantization precision fixed
-    while comparing every pair of workloads within a phase.
+    Hold cache tensor and quantization precision fixed while
+    comparing every unique workload pair within a phase.
     """
 
     results = []
@@ -300,18 +270,9 @@ def analyze_workload_consistency(df, phase):
     for tensor in TENSORS:
         for quant in QUANT_TYPES:
 
-            # Three workloads yield three unique unordered pairs.
-            #
-            # For Phase 5A, these are:
-            # ARC Easy vs MathQA
-            # ARC Easy vs MMLU CS
-            # MathQA vs MMLU CS
-            #
-            # Phase 5B follows the same procedure using its datasets.
+            # Three workloads produce three unique unordered pairs.
             for task_a, task_b in combinations(tasks, 2):
 
-                # Retrieve the normalized sensitivity profiles
-                # while holding tensor and precision constant.
                 a = get_layer_values(
                     df, tensor, quant, task_a
                 )
@@ -320,8 +281,6 @@ def analyze_workload_consistency(df, phase):
                     df, tensor, quant, task_b
                 )
 
-                # Store one comparison per workload pair,
-                # including rank correlation and top-three overlap.
                 results.append({
                     "phase": phase,
                     "tensor": tensor,
@@ -331,8 +290,7 @@ def analyze_workload_consistency(df, phase):
                     **compare_profiles(a, b),
                 })
 
-    # Two tensors x two precisions x three workload pairs
-    # produces 12 comparisons per phase.
+    # Two tensors x two precisions x three pairs = 12 comparisons.
     return pd.DataFrame(results)
 
 
@@ -341,12 +299,10 @@ def analyze_workload_consistency(df, phase):
 # ============================================================
 
 def analyze_precision_consistency(df, phase):
-    """
-    Determine whether layers that are sensitive to Q4_0
-    quantization are also sensitive to Q8_0 quantization.
+    """Compare Q4_0 and Q8_0 layer sensitivity rankings.
 
-    Compare the two precisions independently for each
-    workload and for the aggregate normalized profile.
+    Evaluate each workload and the aggregate normalized profile
+    independently while holding the cache tensor fixed.
     """
 
     results = []
@@ -355,12 +311,9 @@ def analyze_precision_consistency(df, phase):
 
     for tensor in TENSORS:
 
-        # None requests the aggregate normalized profile
-        # across all three workloads.
+        # None selects the aggregate profile across workloads.
         for task in tasks + [None]:
 
-            # Hold the tensor and workload fixed while
-            # comparing the two quantization precisions.
             a = get_layer_values(
                 df, tensor, "q4_0", task
             )
@@ -369,12 +322,8 @@ def analyze_precision_consistency(df, phase):
                 df, tensor, "q8_0", task
             )
 
-            # A strong positive correlation suggests that
-            # relative layer sensitivity is consistent
-            # across the two tested precisions.
-            #
-            # This does not imply that Q4_0 and Q8_0 introduce
-            # the same magnitude of output divergence.
+            # Rank agreement does not imply that both precisions
+            # introduce the same magnitude of output divergence.
             results.append({
                 "phase": phase,
                 "tensor": tensor,
@@ -382,8 +331,7 @@ def analyze_precision_consistency(df, phase):
                 **compare_profiles(a, b),
             })
 
-    # Two tensors x four workload selections
-    # produces eight comparisons per phase.
+    # Two tensors x four workload selections = eight comparisons.
     return pd.DataFrame(results)
 
 
@@ -392,12 +340,10 @@ def analyze_precision_consistency(df, phase):
 # ============================================================
 
 def analyze_tensor_consistency(df, phase):
-    """
-    Determine whether layers sensitive to K-cache quantization
-    are also sensitive to V-cache quantization.
+    """Compare K-cache and V-cache layer sensitivity rankings.
 
-    This compares relative sensitivity rankings, not absolute
-    KL magnitude. A separate analysis compares raw KL values.
+    Hold precision and workload fixed. This measures relative
+    sensitivity agreement, not absolute KL magnitude.
     """
 
     results = []
@@ -406,12 +352,8 @@ def analyze_tensor_consistency(df, phase):
 
     for quant in QUANT_TYPES:
 
-        # Compare K and V for each individual workload
-        # and for the aggregate normalized profile.
         for task in tasks + [None]:
 
-            # Hold quantization precision and workload fixed
-            # while changing the quantized cache tensor.
             a = get_layer_values(
                 df, "k", quant, task
             )
@@ -420,11 +362,8 @@ def analyze_tensor_consistency(df, phase):
                 df, "v", quant, task
             )
 
-            # A low correlation suggests that sensitive
-            # layers may differ between K and V caches.
-            #
-            # This motivates investigating K and V separately
-            # when considering layer-wise quantization.
+            # Low rank agreement suggests that sensitive layers
+            # may differ between key and value caches.
             results.append({
                 "phase": phase,
                 "quantization": quant,
@@ -432,8 +371,7 @@ def analyze_tensor_consistency(df, phase):
                 **compare_profiles(a, b),
             })
 
-    # Two precisions x four workload selections
-    # produces eight comparisons per phase.
+    # Two precisions x four workload selections = eight comparisons.
     return pd.DataFrame(results)
 
 
@@ -442,15 +380,11 @@ def analyze_tensor_consistency(df, phase):
 # ============================================================
 
 def analyze_layer_rankings(df, phase):
-    """
-    Rank all 16 layers using their average normalized KL
-    sensitivity across the three workloads in each phase.
+    """Rank all 16 layers by average normalized KL across workloads.
 
-    Positive normalized values indicate above-average
-    sensitivity. Negative values indicate below-average
-    sensitivity.
-
-    Negative normalized KL does not mean negative raw KL.
+    Positive values indicate above-average relative sensitivity.
+    Negative values indicate below-average relative sensitivity,
+    not negative raw KL divergence.
     """
 
     results = []
@@ -458,31 +392,23 @@ def analyze_layer_rankings(df, phase):
     for tensor in TENSORS:
         for quant in QUANT_TYPES:
 
-            # Omitting the task argument retrieves the
-            # average normalized profile across workloads.
             values = get_layer_values(
                 df, tensor, quant
             )
 
-            # Sort layers from most sensitive to least sensitive.
-            #
-            # Stable sorting preserves the original layer order
-            # when multiple layers have identical values.
+            # Stable sorting preserves layer order for tied values.
             ranked = values.sort_values(
                 ascending=False,
                 kind="stable",
             )
 
-            # Assign rank 1 to the most sensitive layer.
-            # Layers with identical sensitivity receive
-            # the average of their corresponding ranks.
+            # Rank 1 identifies the most sensitive layer.
+            # Tied sensitivity values receive average ranks.
             ranks = values.rank(
                 ascending=False,
                 method="average",
             )
 
-            # Record both the rank and normalized sensitivity
-            # of every layer, not just the top three.
             for layer, value in ranked.items():
 
                 results.append({
@@ -494,8 +420,7 @@ def analyze_layer_rankings(df, phase):
                     "normalized_kl_percent": value,
                 })
 
-    # Two tensors x two precisions x 16 layers
-    # produces 64 ranking entries per phase.
+    # Two tensors x two precisions x 16 layers = 64 ranking entries.
     return pd.DataFrame(results)
 
 
@@ -504,18 +429,14 @@ def analyze_layer_rankings(df, phase):
 # ============================================================
 
 def analyze_layer_depth(df, phase):
-    """
-    Compare average KL sensitivity across three depth groups:
+    """Compare average sensitivity across transformer depth groups.
 
     Early:  layers 0-4
     Middle: layers 5-10
     Late:   layers 11-15
 
-    Report both raw and normalized KL to distinguish absolute
-    output divergence from relative layer sensitivity.
-
-    Group means account for the unequal number of layers in
-    the three depth groups.
+    Report raw and normalized KL to distinguish absolute output
+    divergence from relative layer sensitivity.
     """
 
     results = []
@@ -525,29 +446,21 @@ def analyze_layer_depth(df, phase):
     for tensor in TENSORS:
         for quant in QUANT_TYPES:
 
-            # Analyze depth sensitivity independently for
-            # each workload and across all workloads.
             for task in tasks + [None]:
 
-                # Raw KL measures the absolute magnitude
-                # of output distribution divergence.
                 raw = get_layer_values(
                     df, tensor, quant, task,
                     metric=RAW_METRIC,
                 )
 
-                # Normalized KL measures relative sensitivity
-                # compared with the workload/configuration mean.
                 normalized = get_layer_values(
                     df, tensor, quant, task,
                     metric=NORMALIZED_METRIC,
                 )
 
-                # Select the layers belonging to each depth group.
-                #
-                # Use the mean instead of the sum because the
-                # middle group contains six layers, whereas the
-                # early and late groups contain five each.
+                # Use means rather than sums because the middle
+                # group contains six layers, while the early and
+                # late groups contain five each.
                 for group, layers in DEPTH_GROUPS.items():
 
                     results.append({
@@ -564,7 +477,7 @@ def analyze_layer_depth(df, phase):
                     })
 
     # Two tensors x two precisions x four workload selections
-    # x three depth groups produces 48 entries per phase.
+    # x three depth groups = 48 entries per phase.
     return pd.DataFrame(results)
 
 
@@ -573,20 +486,17 @@ def analyze_layer_depth(df, phase):
 # ============================================================
 
 def analyze_tensor_magnitude(df, phase):
-    """
-    Compare the absolute KL divergence introduced by K-cache
-    and V-cache quantization at the same precision.
+    """Compare absolute K-cache and V-cache KL divergence.
 
-    The K/V ratio is calculated using the mean KL across all
-    16 layers:
-
-        K/V ratio = mean K KL / mean V KL
+    Calculate the ratio of mean K KL to mean V KL across all
+    16 layers for each workload and precision.
 
     A ratio greater than 1 indicates greater average output
     divergence from K-cache quantization.
 
-    Ratios are undefined when the denominator is nonpositive.
-    Very small V KL values can also make ratios unstable.
+    Ratios are undefined for nonpositive denominators or
+    negative numerators. Very small denominators can make
+    ratios unstable.
     """
 
     results = []
@@ -595,14 +505,10 @@ def analyze_tensor_magnitude(df, phase):
 
     for quant in QUANT_TYPES:
 
-        # Compare absolute KL magnitudes within each workload.
-        # Unlike the previous rank analyses, this does not
-        # construct an aggregate profile across workloads.
         for task in tasks:
 
-            # Use raw KL because separately normalized K and V
-            # profiles would remove the magnitude difference
-            # that this analysis is intended to measure.
+            # Use raw KL because separately normalized profiles
+            # remove the magnitude difference being measured.
             k_values = get_layer_values(
                 df, "k", quant, task,
                 metric=RAW_METRIC,
@@ -613,26 +519,17 @@ def analyze_tensor_magnitude(df, phase):
                 metric=RAW_METRIC,
             )
 
-            # Calculate the mean output divergence across
-            # all 16 individual layer quantization experiments.
             mean_k = k_values.mean()
             mean_v = v_values.mean()
 
-            # Guard against a zero or negative denominator.
-            # Small positive denominators can still produce
-            # large and potentially unstable ratios.
-            #
-            # This is the ratio of the two layer means,
-            # not the mean of 16 individual layer ratios.
+            # Calculate the ratio of layer means, not the mean
+            # of individual layer ratios.
             ratio = (
                 mean_k / mean_v
                 if mean_v > 0 and mean_k >= 0
                 else np.nan
             )
 
-            # Record both the overall magnitude comparison
-            # and the number of individual layers where
-            # K quantization introduces more KL than V.
             results.append({
                 "phase": phase,
                 "quantization": quant,
@@ -645,46 +542,26 @@ def analyze_tensor_magnitude(df, phase):
                 ),
             })
 
-    # Two precisions x three workloads
-    # produces six magnitude comparisons per phase.
+    # Two precisions x three workloads = six comparisons per phase.
     return pd.DataFrame(results)
 
 
 # ============================================================
-# 7. WORKLOAD CORRELATION HEATMAPS
-# ============================================================
-
-
-
-# ============================================================
-# 8. LAYER DEPTH VISUALIZATION
-# ============================================================
-
-
-
-# ============================================================
-# 9. MAIN
+# 7. MAIN
 # ============================================================
 
 def main():
-    """
-    Execute all statistical analyses independently for
-    Phase 5A and Phase 5B.
+    """Execute all six analyses independently for both workload groups.
 
-    Save CSV summaries and visualization files without
-    modifying the original experimental results.
+    Save CSV summaries without modifying the original experimental
+    results, and print selected results for inspection.
     """
 
-    # Run the same statistical analysis pipeline separately
-    # for both experimental phases.
     for phase in PHASES:
 
-        # Load and validate all 192 configurations
-        # associated with the current phase.
         df = load_phase_results(phase)
 
-        # Keep Phase 5A and Phase 5B statistical outputs
-        # in separate directories.
+        # Keep statistical outputs for each workload group separate.
         output_dir = OUTPUT_DIR / phase
 
         output_dir.mkdir(
@@ -692,8 +569,6 @@ def main():
             exist_ok=True,
         )
 
-        # Execute all six statistical analyses and collect
-        # their resulting DataFrames before writing outputs.
         analyses = {
             "workload_consistency": (
                 analyze_workload_consistency(df, phase)
@@ -719,13 +594,11 @@ def main():
         print(f"{phase.upper()} STATISTICAL ANALYSIS")
         print("=" * 60)
 
-        # Save each statistical analysis as a separate CSV.
         for name, results in analyses.items():
 
             output_path = output_dir / f"{name}.csv"
 
-            # Write the complete DataFrame before applying
-            # any terminal display filters.
+            # Save complete results before applying display filters.
             results.to_csv(
                 output_path,
                 index=False,
@@ -733,22 +606,17 @@ def main():
 
             print(f"\n{name.upper()}\n")
 
-            # Limit terminal output for larger result tables.
             if name == "layer_rankings":
 
-                # Display only layers whose assigned rank
-                # is at most TOP_K.
-                #
-                # The complete 16-layer rankings remain
-                # available in the saved CSV.
+                # Display only layers with rank at most TOP_K.
+                # Complete rankings remain available in the CSV.
                 display = results[
                     results["rank"] <= TOP_K
                 ]
 
             elif name == "layer_depth_comparison":
 
-                # Display only the aggregate workload
-                # depth comparisons in the terminal.
+                # Display only aggregate workload depth comparisons.
                 display = results[
                     results["workload"] == "all_workloads"
                 ]
@@ -756,24 +624,15 @@ def main():
             else:
                 display = results
 
-            # Round values for readability in the terminal.
-            # This does not modify the previously saved CSV.
+            # Round terminal output without modifying saved values.
             print(
                 display.round(6).to_string(index=False)
             )
 
             print(f"\nSaved: {output_path}")
 
-        # Generate four cross-workload correlation heatmaps
-        # for the current experimental phase.
-
-        # Generate the grouped early/middle/late layer
-        # sensitivity comparison using the computed results.
-
     print("\nKL statistical analysis complete.")
 
 
-# Execute the analysis only when this script is run directly,
-# rather than when its functions are imported by another script.
 if __name__ == "__main__":
     main()

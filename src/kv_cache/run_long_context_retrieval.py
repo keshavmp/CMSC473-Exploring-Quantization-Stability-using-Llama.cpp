@@ -1,5 +1,22 @@
-# Run retrieval tests with different llama-server KV-cache precisions.
-# Run python -m src.kv_cache.run_long_context_retrieval --help
+"""Run long-context KV-cache quantization experiments.
+
+Evaluate needle-in-a-haystack (NIAH) retrieval accuracy, server
+memory usage, and inference performance across different context
+lengths and key/value cache precisions.
+
+Supports both symmetric KV-cache quantization and isolated
+key-cache or value-cache quantization experiments using
+Llama-3.2-1B-Instruct with Q2_K weight quantization.
+
+Usage:
+    python -m src.kv_cache.run_long_context_retrieval --help
+    python -m src.kv_cache.run_long_context_retrieval --k-type q8_0 --v-type q8_0 --context 8192 --limit 50
+    python -m src.kv_cache.run_long_context_retrieval --k-type q4_0 --v-type f16 --context 4096 --limit 50
+
+Output:
+    Experiment statistics and separate per-sample JSON files.
+    Evaluation failures are also recorded for debugging.
+"""
 
 import argparse
 import json
@@ -29,10 +46,13 @@ TASK = "niah_single_1"
 
 STARTUP_TIMEOUT_SECONDS = 120
 REQUEST_TIMEOUT_SECONDS = 900
+
+# Reserve additional server context capacity for generated tokens.
 GENERATION_RESERVE = 512
 
 
 def parse_args():
+    """Parse and validate long-context experiment parameters."""
     parser = argparse.ArgumentParser(
         description=(
             "Measure long-context retrieval quality and memory "
@@ -40,6 +60,7 @@ def parse_args():
         )
     )
 
+    # Key and value cache precisions can be varied independently.
     parser.add_argument(
         "--k-type",
         default="f16",
@@ -105,6 +126,7 @@ def read_metrics(base_url):
             f"{base_url}/metrics",
             timeout=5,
         )
+
         response.raise_for_status()
         return response.text
     except requests.RequestException:
@@ -112,7 +134,10 @@ def read_metrics(base_url):
 
 
 def parse_metrics(metrics_text):
-    """Parse simple Prometheus metric lines into a dictionary."""
+    """Parse simple Prometheus metric lines into a dictionary.
+
+    Ignore comments, empty lines, and non-numeric metric values.
+    """
     metrics = {}
 
     if not metrics_text:
@@ -135,7 +160,12 @@ def parse_metrics(metrics_text):
 
 
 def calculate_metric_deltas(before_text, after_text):
-    """Return differences for metrics present in both snapshots."""
+    """Return nonnegative differences for metrics in both snapshots.
+
+    These differences represent evaluation-window changes for
+    cumulative counters, but not necessarily throughput for
+    rate-based metrics.
+    """
     before = parse_metrics(before_text)
     after = parse_metrics(after_text)
 
@@ -151,7 +181,11 @@ def calculate_metric_deltas(before_text, after_text):
 
 
 def wait_for_server(server, base_url):
-    """Wait until the server responds to its models endpoint."""
+    """Wait until the server responds to its models endpoint.
+
+    Raise an error if the server exits prematurely or exceeds
+    the startup timeout.
+    """
     deadline = time.monotonic() + STARTUP_TIMEOUT_SECONDS
 
     while time.monotonic() < deadline:
@@ -191,6 +225,7 @@ def build_server_command(
         "-m", model,
         "--port", str(port),
         "--ctx-size", str(context_size),
+        # Use one server slot to avoid splitting context capacity.
         "--parallel", "1",
         "--n-gpu-layers", str(gpu_layers),
         "--cache-type-k", k_type,
@@ -200,11 +235,13 @@ def build_server_command(
 
 
 def summarize_evaluation(before_text, after_text, evaluation_results):
-    """Prepare the statistics and keep sample records for their own file."""
+    """Prepare summary statistics and separate per-sample records."""
     evaluation_summary = None
     sample_records = None
 
     if isinstance(evaluation_results, dict):
+        # Copy the results before removing sample records so the
+        # original evaluation dictionary remains unchanged.
         evaluation_summary = dict(evaluation_results)
         sample_records = evaluation_summary.pop("samples", None)
 
@@ -220,6 +257,9 @@ def summarize_evaluation(before_text, after_text, evaluation_results):
 
 
 def main() -> None:
+    """Run long-context retrieval evaluation, collect server metrics,
+    clean up resources, and save experiment results.
+    """
     args = parse_args()
     cfg = Config(results_group="kv_cache")
 
@@ -239,8 +279,11 @@ def main() -> None:
     sample_limit = args.limit
     gpu_layers = args.gpu_layers
 
+    # The benchmark input length excludes the additional capacity
+    # reserved for generation.
     server_context = context_limit + GENERATION_RESERVE
 
+    # Validate the required model and server executable before startup.
     if not Path(model).is_file():
         raise FileNotFoundError(f"Model file not found: {model}")
 
@@ -292,7 +335,7 @@ def main() -> None:
 
 
     def monitor_memory():
-        """Track peak RSS of the llama-server process."""
+        """Track peak observed RSS of the llama-server process."""
         nonlocal peak_memory_mb
 
         while (
@@ -309,6 +352,7 @@ def main() -> None:
             except (psutil.NoSuchProcess, psutil.AccessDenied):
                 break
 
+            # Sample approximately every 100 milliseconds.
             stop_memory_monitor.wait(0.1)
 
     started_at = datetime.now().astimezone().isoformat()
@@ -335,6 +379,8 @@ def main() -> None:
         wait_for_server(server, base_url)
         print("Server is ready.")
 
+        # Measure baseline RSS after server initialization and model loading.
+        # RSS represents process resident memory, not KV-cache memory alone.
         baseline_rss_mb = (
             server_process.memory_info().rss / (1024 * 1024)
         )
@@ -346,6 +392,7 @@ def main() -> None:
         )
         memory_thread.start()
 
+        # Capture server metrics before evaluation for later comparison.
         metrics_before = read_metrics(base_url)
 
         print(f"\nRunning {TASK}...")
@@ -357,6 +404,8 @@ def main() -> None:
 
         evaluation_start = time.monotonic()
 
+        # Evaluate the retrieval benchmark using zero few-shot examples
+        # and batch size 1, retaining sample records for validation.
         evaluation_results = lm_eval.simple_evaluate(
             model="gguf",
             model_args=(
@@ -368,6 +417,8 @@ def main() -> None:
             batch_size=1,
             limit=sample_limit,
             log_samples=True,
+            # Configure RULER's target sequence length and benchmark
+            # tokenizer separately from the model served by llama.cpp.
             metadata={
                 "max_seq_lengths": [context_limit],
                 "tokenizer": "Qwen/Qwen3-0.6B",
@@ -378,6 +429,8 @@ def main() -> None:
         print(f"Evaluation finished in {evaluation_seconds:.2f} seconds.")
 
     except Exception as exc:
+        # Preserve failure information so statistics can still be
+        # saved after server cleanup.
         evaluation_error = f"{type(exc).__name__}: {exc}"
         print(f"\nExperiment failed: {evaluation_error}")
         traceback.print_exc()
@@ -391,6 +444,7 @@ def main() -> None:
         if memory_thread is not None:
             memory_thread.join(timeout=2)
 
+        # Terminate the server even if the evaluation failed.
         if server is not None and server.poll() is None:
             print("\nStopping llama-server...")
             server.terminate()
@@ -412,16 +466,20 @@ def main() -> None:
     # 4. SAVE RESULTS
     # ============================================================
 
+    # Total elapsed time includes server startup, evaluation, and cleanup.
     elapsed_seconds = time.monotonic() - experiment_start
 
     summary, sample_records = summarize_evaluation(
         metrics_before, metrics_after, evaluation_results,
     )
 
+    # Use a custom output filename if provided. Otherwise, retain the
+    # existing long-context experiment directory structure.
     if args.output:
         output_path = Path(args.output)
         samples_dir = output_path.parent / "samples"
     else:
+        # Timestamp filenames to distinguish repeated experiment runs.
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         filename = (
             f"task15_{TASK}_k-{k_type}_v-{v_type}_"
@@ -442,6 +500,8 @@ def main() -> None:
 
     sample_output_path = None
 
+    # Store per-sample records separately to keep summary JSON files
+    # compact while retaining detailed evaluation results.
     if sample_records is not None:
         samples_dir.mkdir(parents=True, exist_ok=True)
         sample_output_path = samples_dir / output_path.name
@@ -462,6 +522,8 @@ def main() -> None:
         with sample_output_path.open("w", encoding="utf-8") as file:
             json.dump(sample_payload, file, indent=2, default=str)
 
+    # Combine experimental parameters, measurements, evaluation results,
+    # and failure information into a single statistics file.
     result = {
         "started_at": started_at,
         "model": model,
@@ -481,6 +543,7 @@ def main() -> None:
         ),
         "baseline_server_rss_mb": baseline_rss_mb,
         "peak_server_rss_mb": peak_memory_mb,
+        # Observed memory increase relative to the post-startup baseline.
         "server_rss_increase_mb": (
             peak_memory_mb - baseline_rss_mb
             if baseline_rss_mb is not None
@@ -510,6 +573,7 @@ def main() -> None:
     elif evaluation_results is not None:
         print("Warning: no sample records were returned to save separately.")
 
+    # Report failure only after saving the available diagnostic information.
     if evaluation_error:
         raise RuntimeError(
             "The experiment did not complete successfully. "
@@ -524,6 +588,7 @@ def main() -> None:
             default=str,
         )
     )
+
     print(f"Peak server RSS: {peak_memory_mb:.2f} MB")
 
 

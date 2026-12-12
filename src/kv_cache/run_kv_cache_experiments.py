@@ -1,5 +1,21 @@
-# Measure task scores, speed, and memory at different KV-cache precisions.
-# Run python -m src.kv_cache.run_kv_cache_experiments --help
+"""Run workload-based KV-cache quantization experiments.
+
+Evaluate benchmark quality, prompt processing throughput, and server
+memory usage across different key and value cache precisions using
+Llama-3.2-1B-Instruct with Q2_K weight quantization.
+
+Each invocation evaluates one benchmark with a configurable context
+capacity, sample limit, and inference backend.
+
+Usage:
+    python -m src.kv_cache.run_kv_cache_experiments --help
+    python -m src.kv_cache.run_kv_cache_experiments --task arc_easy --k-type q8_0 --v-type q8_0 --context 4096 --limit 50
+
+Output:
+    JSON results organized by backend and benchmark task, containing
+    quality scores, performance metrics, memory measurements, and
+    sample verification metadata.
+"""
 
 import json
 import socket
@@ -26,6 +42,7 @@ STARTUP_TIMEOUT_SECONDS = 120
 # ============================================================
 
 def parse_args():
+    """Parse and validate workload experiment parameters."""
     parser = argparse.ArgumentParser(
         description="Run a llama.cpp KV-cache quantization experiment"
     )
@@ -120,7 +137,7 @@ def get_metric(metrics_text, metric_name):
 
 
 def read_metrics(base_url):
-    """Fetch metrics from llama-server."""
+    """Fetch Prometheus metrics from llama-server."""
 
     response = requests.get(
         f"{base_url}/metrics",
@@ -164,7 +181,11 @@ def build_server_command(
 
 
 def build_performance(before_text, after_text, evaluation_wall_seconds):
-    """Summarize the counters for the evaluation window."""
+    """Summarize performance metrics for the evaluation window.
+
+    Differences between cumulative server counters isolate token
+    counts and processing time associated with the evaluation.
+    """
     # --------------------------------------------------------
     # Prompt-processing metrics
     # --------------------------------------------------------
@@ -234,6 +255,9 @@ def build_performance(before_text, after_text, evaluation_wall_seconds):
 
 
 def main() -> None:
+    """Launch llama-server, evaluate a benchmark, collect metrics,
+    save experiment results, and clean up server resources.
+    """
     args = parse_args()
     cfg = Config(results_group="kv_cache")
 
@@ -256,6 +280,7 @@ def main() -> None:
     tasks = [task_name]
 
     # Configure GPU offloading based on the selected backend.
+    # The layer count requests offloading rather than confirming it.
     backend = args.backend
     gpu_layers = 0 if backend == "cpu" else 99
 
@@ -318,6 +343,7 @@ def main() -> None:
 
 
     def monitor_memory():
+        """Track peak observed server RSS during the evaluation."""
         nonlocal peak_memory_mb
 
         # Sample the llama-server process's resident memory while it
@@ -392,7 +418,8 @@ def main() -> None:
 
         print("Server is ready!")
 
-        # Baseline memory after model loading.
+        # Measure baseline RSS after model loading so the memory
+        # increase reflects additional observed memory during evaluation.
         baseline_rss_mb = (
             server_process.memory_info().rss
             / (1024 * 1024)
@@ -478,6 +505,8 @@ def main() -> None:
         # Sample verification
         # --------------------------------------------------------
 
+        # Record actual sample counts and document IDs to support
+        # consistent benchmark comparisons across cache configurations.
         evaluated_samples = results.get("samples", {}).get(task_name)
 
         if evaluated_samples is not None:
@@ -532,7 +561,8 @@ def main() -> None:
         # --------------------------------------------------------
 
         # Use a custom results root if provided.
-        # Otherwise preserve the existing directory structure.
+        # Otherwise preserve the existing workload experiment
+        # directory structure for compatibility with reporting scripts.
 
         results_root = (
             Path(args.results_dir)
@@ -562,8 +592,8 @@ def main() -> None:
         # else:
         #     print("WARNING: lm_eval returned no logged samples.")
 
-        # Include the sample limit so that smoke tests do not
-        # overwrite full evaluation results.
+        # Include the sample limit so that smoke tests with smaller
+        # sample limits do not overwrite full evaluation results.
 
         filename = (
             results_dir
@@ -615,7 +645,7 @@ def main() -> None:
         print("=" * 60)
 
     finally:
-        # Stop memory monitoring.
+        # Clean up resources even if evaluation or result saving fails.
         stop_memory_monitor.set()
 
         if memory_thread is not None:
