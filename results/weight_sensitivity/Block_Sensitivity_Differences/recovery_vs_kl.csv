@@ -1,0 +1,10 @@
+comparison,precision,n,rho,p
+blocks,Q2,16,0.22,0.4013
+blocks without block 1,Q2,15,0.05,0.8626
+tensor types,Q2,7,-0.11,0.829
+blocks,Q4,16,0.06,0.7944
+blocks without block 1,Q4,15,-0.14,0.6233
+tensor types,Q4,7,-0.11,0.84
+blocks,Q6,16,0.16,0.5375
+blocks without block 1,Q6,15,-0.02,0.9558
+tensor types,Q6,7,-0.11,0.84

@@ -1,0 +1,49 @@
+comparison,precision,domain,n,rho,p
+blocks,Q2,chat,16,0.01,0.9802
+blocks,Q2,math,16,0.41,0.119
+blocks,Q2,code,16,0.29,0.2765
+blocks,Q2,mean of domains,16,0.29,0.2767
+blocks,Q4,chat,16,-0.21,0.4347
+blocks,Q4,math,16,0.11,0.6773
+blocks,Q4,code,16,0.21,0.4389
+blocks,Q4,mean of domains,16,-0.01,0.9686
+blocks,Q6,chat,16,-0.24,0.3583
+blocks,Q6,math,16,-0.07,0.8032
+blocks,Q6,code,16,0.09,0.7455
+blocks,Q6,mean of domains,16,-0.12,0.6505
+blocks without block 1,Q2,chat,15,0.0,0.994
+blocks without block 1,Q2,math,15,0.41,0.1238
+blocks without block 1,Q2,code,15,0.26,0.3321
+blocks without block 1,Q2,mean of domains,15,0.27,0.3265
+blocks without block 1,Q4,chat,15,-0.14,0.6311
+blocks without block 1,Q4,math,15,0.2,0.4763
+blocks without block 1,Q4,code,15,0.32,0.2364
+blocks without block 1,Q4,mean of domains,15,0.07,0.7998
+blocks without block 1,Q6,chat,15,-0.14,0.6237
+blocks without block 1,Q6,math,15,-0.02,0.9438
+blocks without block 1,Q6,code,15,0.14,0.6009
+blocks without block 1,Q6,mean of domains,15,-0.06,0.8486
+tensor types,Q2,chat,4,0.8,0.3253
+tensor types,Q2,math,4,0.8,0.3253
+tensor types,Q2,code,4,0.8,0.3253
+tensor types,Q2,mean of domains,4,0.8,0.3253
+tensor types,Q4,chat,7,-0.14,0.7948
+tensor types,Q4,math,7,-0.21,0.6711
+tensor types,Q4,code,7,-0.32,0.5095
+tensor types,Q4,mean of domains,7,-0.32,0.5095
+tensor types,Q6,chat,7,0.68,0.107
+tensor types,Q6,math,7,0.79,0.0502
+tensor types,Q6,code,7,0.68,0.107
+tensor types,Q6,mean of domains,7,0.68,0.107
+tensors in block 1,Q2,chat,4,-0.2,0.917
+tensors in block 1,Q2,math,4,0.4,0.7437
+tensors in block 1,Q2,code,4,0.4,0.7437
+tensors in block 1,Q2,mean of domains,4,0.4,0.7437
+tensors in block 1,Q4,chat,5,0.4,0.5141
+tensors in block 1,Q4,math,5,0.0,1.0
+tensors in block 1,Q4,code,5,0.0,1.0
+tensors in block 1,Q4,mean of domains,5,0.0,1.0
+tensors in block 1,Q6,chat,7,0.67,0.1174
+tensors in block 1,Q6,math,7,0.59,0.1678
+tensors in block 1,Q6,code,7,0.57,0.1974
+tensors in block 1,Q6,mean of domains,7,0.57,0.1916
