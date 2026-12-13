@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src import report_blocks as report
+from src.weight_sensitivity import report_blocks as report
 
 DOMAINS = ["chat", "math", "code"]
 
