@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-pytest.importorskip("gguf")  # src.sensitivity imports the GGUF reader at module level
-from src import sensitivity as sens
+pytest.importorskip("gguf")  # sensitivity imports the GGUF reader at module level
+from src.weight_sensitivity import sensitivity as sens
 from src.config import Config
 
 DOMAINS = ("chat", "math", "code")
