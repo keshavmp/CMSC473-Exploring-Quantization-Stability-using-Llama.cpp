@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src import compare_imatrix as imx
+from src.importance_matrix.sensitivity_comparison import compare_imatrix as imx
 
 
 def options(**overrides):

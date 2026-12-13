@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src import recovery_vs_sensitivity as rec
+from src.importance_matrix.sensitivity_comparison import recovery_vs_sensitivity as rec
 
 
 # --- pooled_recovery --------------------------------------------------------------------------------------

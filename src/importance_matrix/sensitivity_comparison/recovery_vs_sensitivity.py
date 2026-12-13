@@ -34,10 +34,10 @@ import numpy as np
 import pandas as pd
 
 try:
-    from weight_sensitivity.compare_imatrix import DOMAINS, LEVELS, load_kl, spearman
+    from src.importance_matrix.sensitivity_comparison.compare_imatrix import DOMAINS, LEVELS, load_kl, spearman
     from src.config import Config
 except ModuleNotFoundError:  # running directly: python src/recovery_vs_sensitivity.py
-    from weight_sensitivity.compare_imatrix import DOMAINS, LEVELS, load_kl, spearman
+    from src.importance_matrix.sensitivity_comparison.compare_imatrix import DOMAINS, LEVELS, load_kl, spearman
     from config import Config
 
 EXPERIMENT = "Block_Sensitivity_Differences"  # results folder written by src/sensitivity.py
